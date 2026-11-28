@@ -99,6 +99,12 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:30;max-width:90vw}
 svg text{font-family:inherit}
 .print-only{display:none}
+.drop{border-style:dashed}.drop.over{border-color:var(--accent);background:var(--soft)}
+details{margin-top:12px}summary{cursor:pointer;font-weight:600;min-height:32px}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em}
+button:disabled{opacity:.5;cursor:not-allowed}
+.swot{margin:6px 0 0;padding-left:18px}.swot li{margin-bottom:10px}
+textarea{resize:vertical;min-height:80px}
 @media (max-width:560px){.tbl th,.tbl td{padding:6px 6px}.bar select{max-width:100%;flex:1}}
 @media print{
   :root{--bg:#fff;--surface:#fff;--ink:#000;--muted:#444;--line:#bbb;--soft:#f0f0f0;--accent:#1d3557;--good:#14653b;--watch:#7a4d00;--bad:#9b1c14;--good-bg:#e8f4ed;--watch-bg:#fbf1d8;--bad-bg:#f8e4e2}
@@ -132,7 +138,7 @@ const peso=n=>n==null||!Number.isFinite(n)?'—':(n<0?'−':'')+'₱'+Math.abs(M
 const pct=(n,d=1)=>n==null||!Number.isFinite(n)?'—':(n<0?'−':'')+Math.abs(n*100).toFixed(d)+'%';
 const fix=(n,d=1)=>n==null||!Number.isFinite(n)?'—':n.toLocaleString('en-PH',{maximumFractionDigits:d,minimumFractionDigits:d});
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-3);
-const APP_VERSION='1.1.0';
+const APP_VERSION='1.3.0';
 const pad2=n=>String(n).padStart(2,'0');
 const localDate=(d=new Date())=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
 const thisMonth=()=>localDate().slice(0,7);
@@ -161,6 +167,8 @@ const REF={
     rentPct:{label:'Rent, % of sales',dir:'lower',ok:.15,warn:.20,range:'under 15% of takings',src:'Cafely cafe profitability guide',region:'UK',note:'Conservative first-year planning figure in another guide: under 8%. "Watch" limit is an app default.'},
     opMargin:{label:'Operating margin before owner pay',dir:'higher',ok:.15,warn:.05,range:'15–25% (PH operator); about 5% typical restaurant pre-tax',src:'Chapter Coffee operator (Philippines); National Restaurant Association via QuickBooks',region:'PH / US',note:'The PH figure is one operator\'s rule of thumb, not a survey.'},
     mos:{label:'Margin of safety (sales above break-even)',dir:'higher',ok:.20,warn:.10,range:'App default',src:'App default, not from a source',region:'n/a',note:'Tunable. Below 10% means a small dip in sales erases profit.'},
+    voidRate:{label:'Voids and refunds, % of sales rung up',dir:'lower',ok:.02,warn:.05,range:'App default',src:'App default, not from a source',region:'n/a',note:'Tunable. High rates can point to entry mistakes or unrecorded giveaways.'},
+    discRate:{label:'Discounts, % of sales before discount',dir:'lower',ok:.05,warn:.10,range:'App default',src:'App default, not from a source',region:'n/a',note:'Tunable. Senior and PWD discounts are mandatory and count here too.'},
     avtVar:{label:'Actual minus theoretical COGS, points of sales',dir:'lower',ok:.02,warn:.04,range:'App default (guide example: 1 vs 3 points)',src:'App default; method from Toast actual-vs-theoretical guide',region:'n/a',note:'Needs inventory counts and recipe costs.'}
   },
   tax:{
@@ -200,14 +208,15 @@ const CATS=['Coffee','Other drinks','Food','Ice cream','Other'];
 
 /* ---------- report modules ---------- */
 const MODS={
+  study:{name:'Full mini-study',desc:'One brief case study: summary, diagnosis, stress test, SWOT, Five Forces and a dated action plan, with trends against the last period.',req:['grossSales','purchases','labor'],opt:[]},
   snapshot:{name:'Performance snapshot and prime cost',desc:'KPIs against benchmarks, profit walk, diagnosis and ranked actions.',req:['grossSales','purchases','labor'],opt:['guests','operatingDays','rent','utilities','otherOpex','depreciation','ownerPay','invBegin','invEnd']},
   breakeven:{name:'Break-even analysis',desc:'Guests and sales needed per day, margin of safety and what-if scenarios.',req:['grossSales','guests','operatingDays','purchases','labor'],opt:['rent','utilities','otherOpex','depreciation','ownerPay']},
   shock:{name:'Price and cost shock',desc:'What a bean, milk or wage increase does to profit and how much to reprice.',req:['grossSales','purchases','guests','labor'],opt:['rent','utilities','otherOpex']},
   tax:{name:'Tax regime comparison',desc:'8% option against graduated rates plus percentage tax.',req:['grossSales'],opt:['purchases','labor','rent','utilities','otherOpex','depreciation']},
   menu:{name:'Menu engineering',desc:'Stars, plowhorses, puzzles and dogs from item sales and recipe costs.',req:[],items:true},
-  swot:{name:'SWOT analysis',desc:'Evidence-tagged strengths, weaknesses, opportunities and threats.',soon:true},
-  porter:{name:'Porter\'s Five Forces',desc:'Rubric-scored industry forces for your local market.',soon:true},
-  study:{name:'Full mini-study',desc:'All modules assembled into one brief case study, with period-on-period trends.',soon:true}
+  pos:{name:'Sales patterns',desc:'Hourly and weekday demand, order-type and payment mix, discounts and voids from imported POS data.',req:[],pos:true},
+  swot:{name:'SWOT analysis',desc:'Strengths, weaknesses, opportunities and threats, each tagged with its evidence.',req:['grossSales','purchases','labor'],opt:[]},
+  porter:{name:"Porter's Five Forces",desc:'Rubric-scored pressure from rivals, new entrants, suppliers, buyers and substitutes.',req:[],opt:[]}
 };
 const usedBy=k=>Object.entries(MODS).filter(([,m])=>!m.soon&&((m.req||[]).includes(k)||(m.opt||[]).includes(k))).map(([,m])=>m.name.split(' and ')[0]);
 
@@ -339,17 +348,28 @@ function qualityChecks(b,p,M,T,menu){
   if(menu&&menu.missingCost>0)c.push({lvl:'info',text:menu.missingCost+' menu item(s) have a price but no recipe cost and are left out of menu engineering.'});
   if(M.taxCmp&&M.taxCmp.over)c.push({lvl:'warn',text:'Annualized sales exceed ₱3,000,000, the VAT threshold. VAT registration may apply; the tax comparison is indicative only.'});
   if(isStale(REF.tax.expires))c.push({lvl:'warn',text:'Tax reference data is past its review date. Confirm rates with the BIR.'});
+  if(p.pos&&(p.pos.n>0||p.pos.sales)){
+    const P=p.pos,ds=Object.keys(P.days).sort();
+    if(P.noId)c.push({lvl:'warn',text:'The POS import had no order IDs, so guest counts may be overstated and a repeated import can double count.'});
+    if(ds.length){
+      c.push({lvl:'info',text:'POS data covers '+ds[0]+' to '+ds[ds.length-1]+' ('+ds.length+' days with sales).'});
+      const od=fv(p,'operatingDays');if(od>0&&ds.length<od*.9)c.push({lvl:'warn',text:'POS data has sales on only '+ds.length+' of '+od+' operating days. Files from some devices or days may be missing.'});
+      const [yy,mm]=p.month.split('-').map(Number);
+      if(p.month<thisMonth()&&ds[ds.length-1]<yy+'-'+pad2x(mm)+'-'+pad2x(daysIn(p.month)-2))c.push({lvl:'warn',text:'POS data stops on '+ds[ds.length-1]+', before the end of the month.'});
+    }
+    if(P.guestsUnknown)c.push({lvl:'info',text:'The imported daily totals have no guest counts, so guests are as typed.'});
+  }
   if(!c.length)c.push({lvl:'ok',text:'No data-quality issues detected.'});
   return c;
 }
 function findingsOf(b,p,M,be,beO,menu){
   const F=[],add=o=>F.push(Object.assign({sev:'watch',mods:['snapshot'],impact:null},o));
   if(M.sales==null||!(M.sales>0)||M.cogs==null||M.labor==null)return F;
-  const s=M.sales,belowBE=be&&be.ok&&be.mos<0;
+  const s=M.sales,belowBE=be&&be.ok&&be.mos<0,hasHours=!!(p.pos&&Object.keys(p.pos.hours||{}).length);
   const lb=bench('laborPct'),cg=bench('cogsPct'),pc=bench('primePct'),rt=bench('rentPct'),om=bench('opMargin'),ms=bench('mos'),av=bench('avtVar');
   if(M.laborPct>lb.ok)add({id:'labor',sev:M.laborPct>lb.warn?'high':'watch',title:'Labor cost is above the target range',
     evidence:'Labor '+peso(M.labor)+' is '+pct(M.laborPct)+' of sales (target up to '+pct(lb.ok,0)+').',
-    cause:belowBE?'Sales are below break-even, so fixed staffing is spread over too few guests.':'Staffed hours may not match demand by daypart. The app does not see hours yet; check the roster.',
+    cause:belowBE?'Sales are below break-even, so fixed staffing is spread over too few guests.':(hasHours?'Staffed hours may not match demand by hour. The Sales patterns report shows when guests actually arrive; compare it with your roster.':'Staffed hours may not match demand by daypart. Import POS data with timestamps to see demand by hour, then check the roster.'),
     action:{text:'Compare sales per staffed hour by daypart and trim or restructure the quietest shifts first.',verify:'Labor % of sales moving toward '+pct(lb.ok,0),days:30},
     impact:Math.max(0,M.labor-lb.ok*s),mods:['snapshot','breakeven']});
   if(M.cogsPct>cg.ok)add({id:'cogs',sev:M.cogsPct>cg.warn?'high':'watch',title:'COGS is above the target range',
@@ -414,11 +434,11 @@ function findingsOf(b,p,M,be,beO,menu){
 const SEV={high:0,watch:1,info:2};
 function analyze(b,p){
   const M=metrics(b,p),T=tierOf(p,M),be=breakeven(M,b,false),beO=breakeven(M,b,true),menu=menuEng(p.items);
-  const checks=qualityChecks(b,p,M,T,menu),findings=findingsOf(b,p,M,be,beO,menu);
+  const checks=qualityChecks(b,p,M,T,menu),findings=findingsOf(b,p,M,be,beO,menu).concat(posFindings(p));
   const warns=checks.filter(c=>c.lvl==='warn').length;
   let lv=T.n>=2?2:T.n===1?1:0;if(warns>=3)lv=Math.max(0,lv-1);if(T.n<0)lv=0;
   const conf=['low','medium','high'][lv];
-  const actions=findings.filter(f=>f.action).sort((a,c)=>(c.impact||0)-(a.impact||0)||SEV[a.sev]-SEV[c.sev]).slice(0,6);
+  const actions=findings.filter(f=>f.action).sort((a,c)=>(c.impact||0)-(a.impact||0)||SEV[a.sev]-SEV[c.sev]);
   return{M,T,be,beO,menu,checks,findings,conf,actions};
 }
 
@@ -426,6 +446,7 @@ function analyze(b,p){
 function moduleState(b,p,id){
   const m=MODS[id];if(m.soon)return{state:'soon',missing:[]};
   const miss=(m.req||[]).filter(k=>fv(p,k)==null).map(k=>FLABEL[k]);
+  if(m.pos&&!(p.pos&&(p.pos.n>0||p.pos.sales)))miss.push('POS data imported for this period (POS import tab)');
   if(m.items){const n=itemsOf(p).filter(i=>i.price>0&&i.cost!=null&&i.units>0).length;if(n<3)miss.push('At least 3 menu items with price, recipe cost and units sold')}
   return{state:miss.length?'missing':'ready',missing:miss};
 }
@@ -454,7 +475,7 @@ function normCat(v){const s=String(v||'').trim().toLowerCase();if(!s)return'Othe
   if(/food|meal|snack|pastry|cake|sandwich|pasta|bakery/.test(s))return'Food';return'Other'}
 function importCSV(text,p,mode){
   const rows=parseCSV(text);if(rows.length<2)return{error:'The file has no data rows.'};
-  const head=rows[0].map(h=>h.trim().toLowerCase()),col={};
+  const head=rows[0].map(normH),col={};
   for(const [k,syn] of Object.entries(SYN)){const i=head.findIndex(h=>syn.includes(h));if(i>=0)col[k]=i}
   if(col.name==null)return{error:'No item name column found. Use a header such as "name" or "item".'};
   let added=0,updated=0,skipped=0;
@@ -479,6 +500,338 @@ function download(name,text,mime){const blob=new Blob([text],{type:(mime||'text/
 /* =========================================================
    UI
    ========================================================= */
+/* =========================================================
+   POS IMPORT ENGINE
+   Reads CSV / TSV / TXT / JSON / XLSX exports, works out what kind of
+   export it is, merges files from several devices without double counting,
+   and keeps compact aggregates per period (not raw rows).
+   ========================================================= */
+const normH=h=>String(h==null?'':h).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[_\-.\/]+/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
+const PF={
+  order:['order id','order no','order number','order','receipt','receipt no','receipt number','transaction id','transaction no','transaction','txn id','ticket','ticket no','invoice','invoice no','or no','or number','sale id','id'],
+  when:['datetime','date time','timestamp','created at','paid at','completed at','order date','transaction date','sales date','business date','date','day'],
+  time:['time','order time','transaction time'],
+  item:['item','item name','product','product name','menu item','menu','description','particulars','name'],
+  cat:['category','item category','product category','group'],
+  qty:['qty','quantity','units','count','pcs','units sold','quantity sold','qty sold','sold'],
+  price:['unit price','price','selling price','srp','item price'],
+  amt:['line total','line amount','net sales','total sales','gross sales','sales','amount','total','subtotal','extended price'],
+  disc:['discount','discount amount','discounts','disc'],
+  pay:['payment','payment method','payment type','tender','mode of payment','pay type','payment mode'],
+  chan:['channel','order type','service type','dining option','dining','order mode','mode'],
+  status:['status','order status','state','voided','void'],
+  dev:['device','terminal','station','register','branch','outlet','location'],
+  guests:['guests','covers','pax','transactions','customers','orders','no of orders','transaction count']
+};
+const PFL={order:'Order ID',when:'Date or date-time',time:'Time (if separate)',item:'Item',cat:'Category',qty:'Quantity',price:'Unit price',amt:'Line or order total',disc:'Discount',pay:'Payment method',chan:'Order type or channel',status:'Status',dev:'Device or branch',guests:'Guests (daily totals)'};
+const KIND_FIELDS={lines:['order','when','time','item','cat','qty','price','amt','disc','pay','chan','status','dev'],orders:['order','when','time','amt','disc','pay','chan','status','dev'],daily:['when','amt','guests','dev'],itemsummary:['item','cat','qty','price','amt']};
+const KIND_LABEL={lines:'One row per item sold',orders:'One row per order',daily:'Daily totals',itemsummary:'Item totals (no dates)'};
+const pad2x=n=>String(n).padStart(2,'0');
+
+function hash53(str,seed){seed=seed||0;let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0;i<str.length;i++){const ch=str.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
+const pnum=v=>{if(v==null)return null;if(typeof v==='number')return Number.isFinite(v)?v:null;let s=String(v).trim();if(!s)return null;let neg=false;
+  if(/^\(.*\)$/.test(s)){neg=true;s=s.slice(1,-1)}s=s.replace(/^(₱|php|p)\s*/i,'').replace(/[,\s]/g,'');if(/-$/.test(s)){neg=true;s=s.slice(0,-1)}
+  const n=Number(s);return Number.isFinite(n)?(neg?-Math.abs(n):n):null};
+
+/* ---- dates: kept as wall-clock parts; no timezone shifting unless the text carries one ---- */
+function ymd(y,m,d,h,mi,hasTime){if(m<1||m>12||d<1||d>daysIn(y+'-'+pad2x(m))||h>23||mi>59)return null;return{y,m,d,h,mi,hasTime}}
+const localParts=d=>({y:d.getFullYear(),m:d.getMonth()+1,d:d.getDate(),h:d.getHours(),mi:d.getMinutes(),hasTime:true});
+function parseWhen(v,order){
+  if(v==null)return null;
+  const raw=typeof v==='number'?v:String(v).trim();if(raw==='')return null;
+  if(typeof raw==='number'||/^\d+(\.\d+)?$/.test(raw)){
+    const n=Number(raw);
+    if(n>=20000&&n<80000){const d=new Date(Math.round((n-25569)*864e5));return{y:d.getUTCFullYear(),m:d.getUTCMonth()+1,d:d.getUTCDate(),h:d.getUTCHours(),mi:d.getUTCMinutes(),hasTime:n%1!==0}}
+    if(n>1e12)return localParts(new Date(n));
+    if(n>1e9&&n<1e11)return localParts(new Date(n*1000));
+    return null;
+  }
+  const s=raw;let m;
+  if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(AM|PM)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i)){
+    if(m[8]&&m[4]!=null){const d=new Date(s.replace(' ','T'));if(!isNaN(d))return localParts(d)}
+    let h=m[4]==null?0:+m[4];if(m[7]){const pm=/pm/i.test(m[7]);if(pm&&h<12)h+=12;if(!pm&&h===12)h=0}
+    return ymd(+m[1],+m[2],+m[3],h,m[5]==null?0:+m[5],m[4]!=null);
+  }
+  if(m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})(?:[,\s]+(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?)?$/i)){
+    let a=+m[1],b=+m[2],y=+m[3];if(y<100)y+=2000;
+    const mo=order==='dmy'?b:a,da=order==='dmy'?a:b;
+    let h=m[4]==null?0:+m[4];if(m[6]){const pm=/pm/i.test(m[6]);if(pm&&h<12)h+=12;if(!pm&&h===12)h=0}
+    return ymd(y,mo,da,h,m[5]==null?0:+m[5],m[4]!=null);
+  }
+  const t=Date.parse(s);if(!isNaN(t)){const p=localParts(new Date(t));p.hasTime=/\d:\d/.test(s);return p}
+  return null;
+}
+function applyTime(w,tv){
+  if(!w||tv==null||tv==='')return w;
+  if(typeof tv==='number'||/^0?\.\d+$/.test(String(tv).trim())){const f=Number(tv)%1,mins=Math.round(f*1440);return{...w,h:Math.floor(mins/60)%24,mi:mins%60,hasTime:true}}
+  const m=String(tv).trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$/i);if(!m)return w;
+  let h=+m[1];if(m[3]){const pm=/pm/i.test(m[3]);if(pm&&h<12)h+=12;if(!pm&&h===12)h=0}
+  return h>23?w:{...w,h,mi:+m[2],hasTime:true};
+}
+
+/* ---- file readers ---- */
+function decodeBuf(buf){const u=new Uint8Array(buf);let enc='utf-8';if(u[0]===0xFF&&u[1]===0xFE)enc='utf-16le';else if(u[0]===0xFE&&u[1]===0xFF)enc='utf-16be';return new TextDecoder(enc).decode(u).replace(/^\uFEFF/,'')}
+function tableFromJSON(txt){
+  let j=JSON.parse(txt);
+  if(!Array.isArray(j)){const k=j&&typeof j==='object'?Object.keys(j).find(k=>Array.isArray(j[k])&&j[k].length&&typeof j[k][0]==='object'):null;if(k==null)return null;j=j[k]}
+  const flat=o=>{const r={};for(const [k,v] of Object.entries(o||{})){if(v&&typeof v==='object'&&!Array.isArray(v))Object.assign(r,flat(v));else if(!Array.isArray(v))r[k]=v}return r};
+  const lineKeys=['items','lines','line items','lineitems','products','details'];
+  const rows=[];
+  for(const o of j){if(!o||typeof o!=='object')continue;
+    const lk=Object.keys(o).find(k=>Array.isArray(o[k])&&lineKeys.includes(normH(k))),base=flat(o);
+    if(lk){for(const li of o[lk])rows.push(Object.assign({},base,flat(li)))}else rows.push(base)}
+  const headers=[...new Set(rows.flatMap(r=>Object.keys(r)))];
+  return[headers].concat(rows.map(r=>headers.map(h=>r[h]==null?'':String(r[h]))));
+}
+async function inflateRaw(u8){const ds=new DecompressionStream('deflate-raw');return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer())}
+async function readXlsx(buf){
+  if(typeof DecompressionStream==='undefined')throw new Error('This browser cannot open .xlsx files. Save the sheet as CSV and import that.');
+  const u=new Uint8Array(buf),dv=new DataView(buf);
+  let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error('This is not a valid .xlsx file.');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const ents={},td=new TextDecoder();
+  for(let i=0;i<n;i++){if(dv.getUint32(p,true)!==0x02014b50)break;
+    const method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+    ents[td.decode(u.subarray(p+46,p+46+nl))]={method,csize,off};p+=46+nl+el+cl}
+  const read=async name=>{const en=ents[name];if(!en)return null;const o=en.off,nl=dv.getUint16(o+26,true),el=dv.getUint16(o+28,true);
+    const data=u.subarray(o+30+nl+el,o+30+nl+el+en.csize);return td.decode(en.method===0?data:await inflateRaw(data))};
+  const parse=x=>new DOMParser().parseFromString(x,'application/xml');
+  const strings=[],ss=await read('xl/sharedStrings.xml');
+  if(ss)parse(ss).querySelectorAll('si').forEach(si=>strings.push([...si.querySelectorAll('t')].map(t=>t.textContent).join('')));
+  const sheet=ents['xl/worksheets/sheet1.xml']?'xl/worksheets/sheet1.xml':Object.keys(ents).filter(k=>/^xl\/worksheets\/[^/]+\.xml$/.test(k)).sort()[0];
+  if(!sheet)throw new Error('No worksheet found in the .xlsx file.');
+  const grid=[],colIdx=r=>{let n=0;for(const c of r.match(/^[A-Z]+/)[0])n=n*26+c.charCodeAt(0)-64;return n-1};
+  parse(await read(sheet)).querySelectorAll('row').forEach(row=>{const arr=[];
+    row.querySelectorAll('c').forEach(c=>{const r=c.getAttribute('r'),t=c.getAttribute('t');let v='';
+      if(t==='inlineStr')v=[...c.querySelectorAll('t')].map(x=>x.textContent).join('');
+      else{const ve=c.querySelector('v');v=ve?ve.textContent:'';if(t==='s')v=strings[+v]!=null?strings[+v]:''}
+      const i=r?colIdx(r):arr.length;while(arr.length<i)arr.push('');arr[i]=v});
+    grid.push(arr)});
+  return grid;
+}
+async function readPosFile(name,buf){
+  const ext=(name.split('.').pop()||'').toLowerCase();let grid;
+  if(ext==='xlsx')grid=await readXlsx(buf);
+  else if(ext==='xls')throw new Error('Old .xls files are not supported. Save the sheet as .xlsx or CSV.');
+  else{const txt=decodeBuf(buf),t=txt.trim();grid=(ext==='json'||/^[\[{]/.test(t))?tableFromJSON(t):parseCSV(txt)}
+  if(!grid||grid.length<2)throw new Error('No data rows found.');
+  const syn=new Set(Object.values(PF).flat());let best=0,bs=-1;
+  grid.slice(0,12).forEach((r,i)=>{const sc=r.filter(c=>syn.has(normH(c))).length;if(sc>bs){bs=sc;best=i}});
+  if(bs<=0)best=0;
+  const headers=grid[best].map(h=>String(h==null?'':h).trim()),rows=grid.slice(best+1).filter(r=>r.some(c=>String(c==null?'':c).trim()!==''));
+  if(!rows.length)throw new Error('No data rows found.');
+  return{name,headers,nh:headers.map(normH),rows};
+}
+
+/* ---- column detection ---- */
+function autoMapNH(nh){
+  const used=new Set(),map={};
+  for(const k of['order','when','time','item','cat','qty','price','disc','pay','chan','status','dev','guests','amt']){
+    for(const s of PF[k]){const i=nh.indexOf(s);if(i>=0&&!used.has(i)){map[k]=s;used.add(i);break}}}
+  return map;
+}
+function resolveIdx(f,map){
+  const idx={},auto=autoMapNH(f.nh);
+  for(const k of Object.keys(PF)){
+    const want=map?map[k]:undefined;
+    if(want==='')idx[k]=-1;
+    else if(want!=null&&f.nh.indexOf(want)>=0)idx[k]=f.nh.indexOf(want);
+    else idx[k]=auto[k]!=null?f.nh.indexOf(auto[k]):-1;
+  }
+  return idx;
+}
+function detectKind(idx,rows){
+  if(idx.item>=0&&(idx.when>=0||idx.order>=0))return'lines';
+  if(idx.item>=0)return'itemsummary';
+  if(idx.amt>=0&&idx.order>=0)return'orders';
+  if(idx.amt>=0&&idx.when>=0){
+    const timed=idx.time>=0||rows.slice(0,60).some(r=>{const w=parseWhen(r[idx.when],'mdy');return w&&w.hasTime});
+    return timed?'orders':'daily';
+  }
+  return null;
+}
+function normChan(s){s=String(s||'').trim();if(!s)return'';const l=s.toLowerCase();
+  if(/dine|eat ?in|in-?store|sit/.test(l))return'Dine-in';if(/take|to ?go|pick ?up|walk/.test(l))return'Takeout';
+  if(/deliver|grab|food ?panda|lalamove|rider/.test(l))return'Delivery';return s.slice(0,30)}
+function normPay(s){s=String(s||'').trim();if(!s)return'';const l=s.toLowerCase();
+  if(/gcash|g-cash/.test(l))return'GCash';if(/maya|paymaya/.test(l))return'Maya';if(/cash/.test(l))return'Cash';
+  if(/card|visa|master|credit|debit/.test(l))return'Card';if(/bank|transfer|instapay|pesonet|online/.test(l))return'Bank transfer';return s.slice(0,30)}
+const truthy=v=>/^(1|true|yes|y|voided)$/i.test(String(v==null?'':v).trim());
+
+/* ---- interpret files into orders (nothing is saved here) ---- */
+function interpret(files,cfg){
+  const res={orders:new Map(),itemSummary:new Map(),warn:[],skipped:0,fileInfo:[],noId:false,dateOrder:'mdy',ambiguous:false,undatedRows:0,kinds:new Set(),discTotal:0,voidTotal:0};
+  let dOrder=cfg.dateOrder;
+  if(!dOrder||dOrder==='auto'){let a=false,b=false,sample=0;
+    for(const f of files){const idx=resolveIdx(f,cfg.map);if(idx.when<0)continue;
+      for(const r of f.rows){const m=String(r[idx.when]==null?'':r[idx.when]).match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.]\d{2,4}/);if(m){sample++;if(+m[1]>12)a=true;if(+m[2]>12)b=true}}}
+    dOrder=a&&!b?'dmy':'mdy';res.ambiguous=sample>0&&!a&&!b;
+  }
+  res.dateOrder=dOrder;
+  for(const f of files){
+    const idx=resolveIdx(f,cfg.map),kind=cfg.kind&&cfg.kind!=='auto'?cfg.kind:detectKind(idx,f.rows);
+    const info={name:f.name,rows:f.rows.length,kind,orders:0,skipped:0,error:null};res.fileInfo.push(info);
+    if(!kind){info.error='Could not tell what kind of export this is. Choose the columns below.';continue}
+    res.kinds.add(kind);
+    const miss=({lines:['item'],orders:['amt'],daily:['when','amt'],itemsummary:['item']}[kind]).filter(k=>idx[k]<0).map(k=>PFL[k]);
+    if(kind==='lines'&&idx.when<0&&idx.order<0)miss.push('Date or Order ID');
+    if(miss.length){info.error='Missing column(s): '+miss.join(', ');continue}
+    const g=(r,k)=>idx[k]>=0?r[idx[k]]:undefined;
+    const statusIsFlag=idx.status>=0&&/^(void|voided)$/.test(f.nh[idx.status]);
+    f.rows.forEach((r,ri)=>{
+      const st=statusIsFlag?(truthy(g(r,'status'))?'void':''):String(g(r,'status')==null?'':g(r,'status')).toLowerCase();
+      const isVoid=/void|cancel/.test(st),isRefund=/refund|return/.test(st);
+      let w=idx.when>=0?parseWhen(g(r,'when'),dOrder):null;
+      if(w&&idx.time>=0)w=applyTime(w,g(r,'time'));
+      const whenTxt=(idx.when>=0?String(g(r,'when')==null?'':g(r,'when')):'')+(idx.time>=0?' '+String(g(r,'time')==null?'':g(r,'time')):'');
+      const dev=String(g(r,'dev')==null?'':g(r,'dev')).trim().slice(0,40);
+      const disc=Math.abs(pnum(g(r,'disc'))||0);
+      if(kind==='itemsummary'){
+        const name=String(g(r,'item')==null?'':g(r,'item')).trim();if(!name){info.skipped++;return}
+        let qty=pnum(g(r,'qty'));if(qty==null)qty=1;const price=pnum(g(r,'price'));const amt=pnum(g(r,'amt'));
+        const k=name.toLowerCase(),e=res.itemSummary.get(k)||{name,cat:'',u:0,r:0,p:null};
+        e.u+=qty;e.r+=amt!=null?amt:(price!=null?price*qty:0);if(!e.cat&&g(r,'cat'))e.cat=String(g(r,'cat')).trim();if(e.p==null&&price>0)e.p=price;else if(e.p==null&&amt>0&&qty>0)e.p=amt/qty;
+        res.itemSummary.set(k,e);info.orders++;return;
+      }
+      if(kind==='daily'){
+        if(!w){info.skipped++;return}
+        const amt=pnum(g(r,'amt'));if(amt==null){info.skipped++;return}
+        const ord=idx.guests>=0?pnum(g(r,'guests')):null;
+        const o={key:'D|'+w.y+'-'+w.m+'-'+w.d+'|'+dev,w,daily:true,sales:amt-(cfg.netTotals?0:disc),ord:ord,lines:[],dev};
+        if(res.orders.has(o.key)){info.skipped++;return}res.orders.set(o.key,o);info.orders++;return;
+      }
+      if(kind==='orders'){
+        const amt=pnum(g(r,'amt'));if(amt==null){info.skipped++;return}
+        const oid=String(g(r,'order')==null?'':g(r,'order')).trim();
+        let key;if(oid)key=(dev?dev+'|':'')+oid;else{key='R|'+hash53(f.name+'|'+ri+'|'+r.join('\t'));res.noId=true}
+        let net=cfg.netTotals?amt:amt-(amt<0?-disc:disc);if(isRefund)net=-Math.abs(net);
+        if(res.orders.has(key)){info.skipped++;return}
+        res.orders.set(key,{key,w,dev,chan:normChan(g(r,'chan')),pay:normPay(g(r,'pay')),lines:[],amount:net,disc:isVoid?0:disc,void:isVoid,refund:isRefund});info.orders++;return;
+      }
+      // lines
+      const name=String(g(r,'item')==null?'':g(r,'item')).trim();if(!name){info.skipped++;return}
+      let qty=pnum(g(r,'qty'));if(qty==null)qty=1;
+      const price=pnum(g(r,'price')),amtRaw=pnum(g(r,'amt'));
+      let gross=amtRaw!=null?amtRaw:(price!=null?qty*price:null);
+      if(gross==null){info.skipped++;return}
+      let net=(idx.amt>=0&&amtRaw!=null&&cfg.netTotals)?gross:gross-(gross<0?-disc:disc);
+      if(isRefund){gross=-Math.abs(gross);net=-Math.abs(net);qty=-Math.abs(qty)}
+      const unit=price!=null?price:(qty!==0?Math.abs(gross/qty):null);
+      const oid=String(g(r,'order')==null?'':g(r,'order')).trim();
+      let key;
+      if(oid)key=(dev?dev+'|':'')+oid;
+      else if(w&&w.hasTime)key='T|'+whenTxt+'|'+dev;
+      else{key='R|'+hash53(f.name+'|'+ri+'|'+r.join('\t'));res.noId=true}
+      let o=res.orders.get(key);
+      if(!o){o={key,w,dev,chan:'',pay:'',lines:[]};res.orders.set(key,o)}
+      if(!o.w&&w)o.w=w;if(!o.chan)o.chan=normChan(g(r,'chan'));if(!o.pay)o.pay=normPay(g(r,'pay'));
+      o.lines.push({name:name.slice(0,80),cat:String(g(r,'cat')==null?'':g(r,'cat')).trim().slice(0,40),qty,unit,gross,net,disc:isVoid?0:disc,void:isVoid,refund:isRefund});
+      info.orders++;
+    });
+    res.fileInfo[res.fileInfo.length-1].orders=info.orders;
+  }
+  for(const o of res.orders.values()){if(!o.w)res.undatedRows++}
+  res.fileInfo.forEach(i=>res.skipped+=i.skipped);
+  if(res.kinds.size>1)res.warn.push('The files look like different kinds of export ('+[...res.kinds].map(k=>KIND_LABEL[k]).join(', ')+'). Import them separately for the cleanest result.');
+  if(res.ambiguous)res.warn.push('Day and month order is ambiguous in the dates; assumed '+(dOrder==='dmy'?'day first':'month first')+'. Change "Date format" if the preview looks wrong.');
+  if(res.noId)res.warn.push('No order ID column: orders are detected by timestamp or row, so guest counts may be overstated and re-importing a changed file can double count.');
+  if(res.undatedRows)res.warn.push(res.undatedRows+' order(s) have no readable date and go to the selected period.');
+  if(res.skipped)res.warn.push(res.skipped+' row(s) skipped (missing item, date or amount).');
+  return res;
+}
+
+/* ---- per-period aggregates ---- */
+const emptyPos=()=>({keys:[],n:0,sales:0,disc:0,voidAmt:0,refundAmt:0,undated:0,noId:false,guestsUnknown:false,days:{},hours:{},pay:{},chan:{},items:{},dev:{},files:[]});
+function bump(map,name,fn){const k='~'+name;const e=map[k]||(map[k]={name});fn(e);return e}
+function ingest(P,o,seen){
+  const h=hash53(o.key);if(seen.has(h))return'dup';
+  seen.add(h);P.keys.push(h);
+  const w=o.w,dk=w?w.y+'-'+pad2x(w.m)+'-'+pad2x(w.d):null;
+  if(!w)P.undated++;
+  if(o.daily){
+    P.sales+=o.sales;if(o.ord!=null)P.n+=o.ord;else P.guestsUnknown=true;
+    if(dk){const d=P.days[dk]||(P.days[dk]={s:0,o:0});d.s+=o.sales;d.o+=o.ord||0}
+    return'new';
+  }
+  let sales=0,disc=0,voidAmt=0,refund=0,countable=false;
+  if(o.lines.length){for(const l of o.lines){if(l.void){voidAmt+=Math.abs(l.gross);continue}sales+=l.net;disc+=l.disc;if(l.net<0)refund+=Math.abs(l.net);else countable=true}}
+  else if(o.void)voidAmt+=Math.abs(o.amount);
+  else{sales+=o.amount;disc+=o.disc||0;if(o.amount<0)refund+=Math.abs(o.amount);else countable=o.amount>0}
+  P.sales+=sales;P.disc+=disc;P.voidAmt+=voidAmt;P.refundAmt+=refund;if(countable)P.n++;
+  if(dk){const d=P.days[dk]||(P.days[dk]={s:0,o:0});d.s+=sales;if(countable)d.o++}
+  if(w&&w.hasTime){const hh=P.hours[w.h]||(P.hours[w.h]={s:0,o:0});hh.s+=sales;if(countable)hh.o++}
+  if(o.chan)bump(P.chan,o.chan,e=>{e.s=(e.s||0)+sales;if(countable)e.o=(e.o||0)+1});
+  if(o.pay&&sales>0)bump(P.pay,o.pay,e=>{e.v=(e.v||0)+sales});
+  if(o.dev)bump(P.dev,o.dev,e=>{e.s=(e.s||0)+sales;if(countable)e.o=(e.o||0)+1});
+  for(const l of o.lines){if(l.void)continue;
+    bump(P.items,l.name.toLowerCase(),e=>{e.name=e.name&&e.name!==l.name.toLowerCase()?e.name:l.name;e.u=(e.u||0)+l.qty;e.r=(e.r||0)+l.net;if(!e.cat&&l.cat)e.cat=l.cat;if(e.p==null&&l.unit>0)e.p=l.unit})}
+  return'new';
+}
+function syncFromPos(p,opts){
+  const P=p.pos;if(!P)return;p.fromPos=p.fromPos||{};
+  p.fields.grossSales=String(Math.round(P.sales));p.fromPos.grossSales=true;
+  if(!P.guestsUnknown){p.fields.guests=String(P.n);p.fromPos.guests=true}
+  const nd=Object.keys(P.days).length;if(nd){p.fields.operatingDays=String(nd);p.fromPos.operatingDays=true}
+  if(p.assumed){delete p.assumed.operatingDays;delete p.assumed.grossSales;delete p.assumed.guests}
+}
+function syncItems(p){
+  const P=p.pos;if(!P)return 0;const entries=Object.values(P.items);if(!entries.length)return 0;
+  const seen=new Set();let added=0;
+  for(const e of entries){
+    const key=e.name.trim().toLowerCase();seen.add(key);
+    const list=e.p!=null?e.p:(e.u>0?e.r/e.u:null);
+    let it=p.items.find(i=>i.name.trim().toLowerCase()===key);
+    if(!it){it={id:'i'+uid(),name:e.name,cat:normCat(e.cat),price:list!=null?String(Math.round(list*100)/100):'',cost:'',units:''};p.items.push(it);added++}
+    else{if(!(num(it.price)>0)&&list!=null)it.price=String(Math.round(list*100)/100);if(it.cat==='Other'&&e.cat)it.cat=normCat(e.cat)}
+    it.units=String(Math.round(e.u*100)/100);
+  }
+  p.items.forEach(i=>{if(!seen.has(i.name.trim().toLowerCase()))i.units='0'});
+  return added;
+}
+const cloneJ=o=>JSON.parse(JSON.stringify(o));
+/* commit=false is a dry run used for the preview; commit=true saves into the business */
+function runImport(b,res,cfg,commit){
+  const active=curPeriod(b),groups=new Map(),out={months:[],itemsOnly:null,newItems:0,orders:0,dups:0,latest:null};
+  for(const o of res.orders.values()){
+    const m=(cfg.month==='selected'||!o.w)?active.month:o.w.y+'-'+pad2x(o.w.m);
+    if(!groups.has(m))groups.set(m,[]);groups.get(m).push(o);
+  }
+  const mkPeriod=m=>{const np=newPeriod(m);const src=sortedPeriods(b).filter(x=>x.items.length).slice(-1)[0];if(src)np.items=src.items.map(i=>({...i,id:'i'+uid(),units:''}));return np};
+  for(const [m,list] of [...groups.entries()].sort((a,c)=>a[0].localeCompare(c[0]))){
+    let per=cfg.month==='selected'?active:(active.month===m?active:Object.values(b.periods).find(x=>x.month===m));
+    const existing=!!per;
+    let P=per&&per.pos&&cfg.mode!=='replace'?(commit?per.pos:cloneJ(per.pos)):emptyPos();
+    const seen=new Set(P.keys);let nNew=0,nDup=0;
+    for(const o of list){if(ingest(P,o,seen)==='new')nNew++;else nDup++}
+    if(res.noId)P.noId=true;
+    out.orders+=nNew;out.dups+=nDup;
+    out.months.push({month:m,existing,periodLabel:per?periodLabel(per):monthName(m)+' (new period)',nNew,nDup,sales:P.sales,orders:P.n,days:Object.keys(P.days).length});
+    if(commit&&nNew+nDup>=0){
+      if(!per){per=mkPeriod(m);b.periods[per.id]=per}
+      per.pos=P;P.files.push({names:res.fileInfo.map(f=>f.name),at:Date.now(),orders:nNew});
+      if(cfg.update)syncFromPos(per);
+      out.newItems+=syncItems(per);
+      out.latest=per.id;
+    }
+  }
+  if(res.itemSummary.size){
+    out.itemsOnly=res.itemSummary.size;
+    if(commit){
+      for(const e of res.itemSummary.values()){
+        let it=active.items.find(i=>i.name.trim().toLowerCase()===e.name.toLowerCase());
+        const price=e.p!=null?e.p:(e.u>0?e.r/e.u:null);
+        if(!it){it={id:'i'+uid(),name:e.name,cat:normCat(e.cat),price:price!=null?String(Math.round(price*100)/100):'',cost:'',units:''};active.items.push(it);out.newItems++}
+        else if(!(num(it.price)>0)&&price!=null)it.price=String(Math.round(price*100)/100);
+        it.units=String(Math.round(e.u*100)/100);
+      }
+      out.latest=out.latest||active.id;
+    }
+  }
+  if(commit&&out.latest)b.activePeriod=out.latest;
+  return out;
+}
+
 const chip=(t,c)=>'<span class="chip '+(c||'')+'">'+esc(t)+'</span>';
 const statusChip=s=>({good:chip('On target','good'),watch:chip('Watch','watch'),high:chip('Off target','bad'),na:chip('n/a')})[s]||'';
 function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;t.setAttribute('role','status');document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
@@ -495,11 +848,11 @@ function render(){
 function header(b){
   const opts=S.index.ids.map(id=>{const x=S.biz[id],par=x.parentId&&S.biz[x.parentId]?S.biz[x.parentId].name+' › ':'';return'<option value="'+id+'"'+(b&&id===b.id?' selected':'')+'>'+esc(par+x.name)+'</option>'}).join('');
   const per=b?sortedPeriods(b).map(p=>'<option value="'+p.id+'"'+(p.id===b.activePeriod?' selected':'')+'>'+esc(periodLabel(p))+'</option>').join(''):'';
-  const tabs=[['reports','Reports'],['data','Data'],['menu','Menu'],['ref','Reference'],['biz','Businesses']];
+  const tabs=[['reports','Reports'],['data','Data'],['import','POS import'],['menu','Menu'],['ref','Reference'],['biz','Businesses']];
   return'<header class="top no-print"><div class="wrap"><div class="bar"><span class="brand">Cafe Analyst</span>'+
     (b?'<select aria-label="Business" data-sel="biz">'+opts+'</select><select aria-label="Period" data-sel="period">'+per+'</select><button class="sm" data-act="newPeriod">New period</button>':'')+
     '</div>'+(b?'<nav class="tabs" aria-label="Sections">'+tabs.map(([v,l])=>'<button data-act="tab" data-v="'+v+'"'+(S.ui.tab===v?' aria-current="page"':'')+'>'+l+'</button>').join('')+'</nav>':'')+'</div></header>'+
-    (!store.ok?'<div class="wrap"><div class="banner">Browser storage is unavailable here, so data will be lost when you close this page. Use the Businesses tab to back up a copy.</div></div>':'');
+    (!store.ok?'<div class="wrap"><div class="banner">Browser storage is unavailable or full, so data may be lost when you close this page. Use the Businesses tab to back up a copy.</div></div>':'');
 }
 function welcome(){
   return'<div class="panel"><h1>Welcome</h1><p>Cafe Analyst turns your sales and cost figures into a short diagnosis with ranked actions. Each business has its own private workspace; only generic reference data (tax rules, benchmarks, wages) is shared.</p><p class="muted">Everything stays in this browser. Nothing is uploaded.</p><button class="pri" data-act="newBiz">Create your first business</button><p class="muted" style="margin-top:14px">Already have a backup file? <button class="sm" data-act="pickBackup">Restore from backup</button></p></div><input type="file" id="file-backup" accept=".txt,.json" hidden>';
@@ -508,6 +861,7 @@ function view(b){
   const p=curPeriod(b),t=S.ui.tab;
   if(t==='reports')return S.ui.report?viewReport(b,p):viewReports(b,p);
   if(t==='data')return viewData(b,p);
+  if(t==='import')return viewImport(b,p);
   if(t==='menu')return viewMenu(b,p);
   if(t==='ref')return viewRef();
   return viewBiz(b);
@@ -521,7 +875,7 @@ function viewReports(b,p){
     const state=st.state==='soon'?chip('Planned'):st.state==='ready'?chip('Ready','good'):chip('Needs data','watch');
     const need=st.state==='missing'?'<p>Needs: '+esc(st.missing.join(', '))+'</p>':'';
     return'<div class="card'+(st.state==='soon'?' soon':'')+'"><div class="row"><h2 style="margin:0" class="grow">'+esc(m.name)+'</h2>'+state+'</div><p class="grow">'+esc(m.desc)+'</p>'+need+
-      (st.state==='ready'?'<button class="pri" data-act="openReport" data-id="'+id+'">Open report</button>':st.state==='missing'?'<button data-act="goData">Add the missing data</button>':'')+'</div>';
+      (st.state==='ready'?'<button class="pri" data-act="openReport" data-id="'+id+'">Open report</button>':st.state==='missing'?(id==='pos'?'<button data-act="goImport">Import POS data</button>':'<button data-act="goData">Add the missing data</button>'):'')+'</div>';
   }).join('');
   return'<h1>'+esc(b.name)+'</h1><p class="muted">'+esc(periodLabel(p))+'. Data level: '+esc(D.T.label)+'.</p><div class="grid g2">'+cards+'</div>';
 }
@@ -538,13 +892,13 @@ function viewData(b,p){
     const used=usedBy(f.k).join(', ');
     return'<div class="field"><label for="f-'+f.k+'">'+esc(f.label)+'<span class="unit">'+esc(f.unit)+'</span></label>'+
     '<input type="text" inputmode="decimal" id="f-'+f.k+'" data-field="'+f.k+'" value="'+esc(p.fields[f.k]==null?'':p.fields[f.k])+'" autocomplete="off">'+
-    '<div class="help"><span class="badge">'+esc(f.src)+'</span>'+(p.assumed&&p.assumed[f.k]?'<span class="badge assumed" id="as-'+f.k+'">assumed</span>':'')+esc(f.help)+(used?' <span class="muted">Used by: '+esc(used)+'.</span>':'')+'</div></div>'}).join('')+'</div>').join('');
+    '<div class="help"><span class="badge">'+esc(f.src)+'</span>'+(p.assumed&&p.assumed[f.k]?'<span class="badge assumed" id="as-'+f.k+'">assumed</span>':'')+(p.fromPos&&p.fromPos[f.k]?'<span class="badge" id="fp-'+f.k+'">from POS</span>':'')+esc(f.help)+(used?' <span class="muted">Used by: '+esc(used)+'.</span>':'')+'</div></div>'}).join('')+'</div>').join('');
   const st=b.settings;
   const set='<div class="panel"><h2>Tax and assumptions</h2>'+
     '<div class="field"><label for="s-tax">Current tax regime</label><select id="s-tax" data-set="taxRegime">'+
     [['8pct','8% option on gross sales'],['grad_item','Graduated rates + 3% percentage tax (itemized)'],['grad_osd','Graduated rates + 3% percentage tax (40% standard deduction)'],['unsure','Not sure (assume 8%)']].map(([v,l])=>'<option value="'+v+'"'+(st.taxRegime===v?' selected':'')+'>'+l+'</option>').join('')+'</select><div class="help">Applies to sole proprietors. Used to estimate true net profit.</div></div>'+
     '<div class="field"><label><input type="checkbox" data-set="mixedIncome"'+(st.mixedIncome?' checked':'')+'>Owner also earns a salary elsewhere (mixed income)</label><div class="help">The ₱250,000 reduction under the 8% option applies only to purely self-employed owners.</div></div></div>';
-  return'<h1>Data for '+esc(periodLabel(p))+'</h1><p class="muted">Enter what you have. Blank fields are fine; each report lists what it still needs. Use whole pesos.</p><div class="panel flat" id="ready">'+readyHtml(b,p)+'</div>'+form+set+
+  return'<h1>Data for '+esc(periodLabel(p))+'</h1><p class="muted">Enter what you have. Blank fields are fine; each report lists what it still needs. Use whole pesos.</p><p><button data-act="goImport">Import sales from POS files</button></p><div class="panel flat" id="ready">'+readyHtml(b,p)+'</div>'+form+set+
     '<div class="panel"><h2>Period</h2><button class="danger" data-act="delPeriod">Delete this period</button></div>';
 }
 
@@ -600,32 +954,32 @@ function viewBiz(b){
 function viewReport(b,p){
   const id=S.ui.report,st=moduleState(b,p,id);
   const back='<div class="row no-print" style="margin-bottom:10px"><button data-act="back">Back to reports</button>'+(st.state==='ready'?'<button class="pri" data-act="print">Print or save as PDF</button>':'')+'</div>';
-  if(st.state!=='ready')return back+'<div class="panel"><h2>'+esc(MODS[id].name)+'</h2><p>This report needs: '+esc(st.missing.join(', '))+'.</p><button data-act="goData">Add the missing data</button></div>';
+  if(st.state!=='ready')return back+'<div class="panel"><h2>'+esc(MODS[id].name)+'</h2><p>This report needs: '+esc(st.missing.join(', '))+'.</p><button data-act="'+(id==='pos'?'goImport':'goData')+'">'+(id==='pos'?'Import POS data':'Add the missing data')+'</button></div>';
   const D=analyze(b,p);
   const head='<div class="rep-head"><h1>'+esc(MODS[id].name)+'</h1><div class="muted">'+esc(b.name)+', '+esc(periodLabel(p))+'. Generated '+new Date().toLocaleDateString('en-PH',{dateStyle:'medium'})+'.</div><div style="margin-top:6px">'+chip(D.T.label)+' '+chip('Confidence: '+D.conf,D.conf==='high'?'good':D.conf==='medium'?'watch':'bad')+'</div></div>';
   return back+'<div class="rep" id="rep">'+head+REPORTS[id](b,p,D)+footer(id,D)+'</div>';
 }
 function footer(id,D){
   const checks=D.checks.map(c=>'<li>'+(c.lvl==='warn'?'<b>Check:</b> ':'')+esc(c.text)+'</li>').join('');
-  const keys={snapshot:['primePct','cogsPct','laborPct','rentPct','opMargin','avtVar'],breakeven:['mos','laborPct'],shock:['cogsPct'],tax:[],menu:[]}[id]||[];
+  const keys={snapshot:['primePct','cogsPct','laborPct','rentPct','opMargin','avtVar'],breakeven:['mos','laborPct'],shock:['cogsPct'],tax:[],menu:[],pos:['voidRate','discRate'],swot:['primePct','laborPct','cogsPct','opMargin','mos','voidRate'],porter:['cogsPct','discRate'],study:['primePct','cogsPct','laborPct','rentPct','opMargin','mos','avtVar','voidRate','discRate']}[id]||[];
   const srcs=keys.map(k=>'<li>'+esc(REF.benchmarks[k].label)+': '+esc(REF.benchmarks[k].src)+' ('+esc(REF.benchmarks[k].region)+').</li>').join('');
-  const extra={tax:'<li>Tax: '+esc(REF.tax.src)+'. '+esc(REF.tax.verify)+'</li>',shock:'<li>Coffee outlook: '+esc(REF.market.src)+'. Wages: '+esc(REF.wages.src)+'.</li>',menu:'<li>Method: menu engineering (Kasavana and Smith); an item is popular if its share of units is at least 70% of an equal share.</li>'}[id]||'';
+  const extra={tax:'<li>Tax: '+esc(REF.tax.src)+'. '+esc(REF.tax.verify)+'</li>',shock:'<li>Coffee outlook: '+esc(REF.market.src)+'. Wages: '+esc(REF.wages.src)+'.</li>',menu:'<li>Method: menu engineering (Kasavana and Smith); an item is popular if its share of units is at least 70% of an equal share.</li>',pos:'<li>Void, refund and discount thresholds are app defaults, editable on the Reference tab.</li>',swot:'<li>Reference items: '+esc(REF.market.src)+'; '+esc(REF.wages.src)+'; 2026 reports from Interaksyon on a Manila cafe and a milk tea franchise.</li>',porter:'<li>Entry-cost context: Moneymax guide to starting a coffee shop in the Philippines. Coffee outlook: '+esc(REF.market.src)+'.</li>',study:'<li>Tax: '+esc(REF.tax.src)+'. '+esc(REF.tax.verify)+'</li><li>Coffee outlook: '+esc(REF.market.src)+'. Wages: '+esc(REF.wages.src)+'.</li>'}[id]||'';
   const formulas={snapshot:'Prime cost = COGS + labor. Operating profit = sales − COGS − labor − rent − utilities − other − depreciation. True net = operating profit − owner pay − estimated tax (annualized ×12).',
     breakeven:'Break-even guests = fixed costs ÷ (average check − variable cost per guest). Margin of safety = (sales − break-even sales) ÷ sales.',
     shock:'Cost increase = COGS × weighted category change + labor × wage change. Volume tolerance = 1 − (current profit + new fixed costs) ÷ (guests × (new price − new variable cost)).',
     tax:'8%: (gross − ₱250,000) × 8%. Graduated: progressive bands on (gross − itemized costs) or gross × 60%, plus 3% of gross.',
-    menu:'Contribution margin = price − recipe cost. Average CM is weighted by units sold.'}[id];
+    menu:'Contribution margin = price − recipe cost. Average CM is weighted by units sold.',pos:'Orders are counted once by order ID (and device). Sales are after discounts and exclude voids; refunds reduce sales. Hours and weekdays use the timestamp as exported.',swot:'Data items come from this period\'s figures and the benchmark thresholds; Reference items come from the shared reference; Owner items are typed by you. Each box shows at most six items.',porter:'Each indicator is scored 1 (little pressure) to 5 (heavy pressure). A force is the average: Low up to 2.4, Moderate up to 3.4, High above. Scores are judgement, not measurement.',study:'Sections reuse the formulas of the individual reports. Stress tests change one input at a time from this period\'s figures; the combined row adds them without interaction.'}[id];
   return'<h2>Limits and data quality</h2><ul>'+checks+'</ul><h2>Method and sources</h2><p class="muted">'+esc(formulas)+'</p><ul class="muted">'+srcs+extra+'</ul>'+
     '<p class="muted">Benchmarks are reference ranges, mostly from US or UK sources, not verdicts. This report is analysis support, not financial, legal or tax advice.</p>';
 }
-function findingsTable(D,mod){
-  const list=D.findings.filter(f=>f.mods.includes(mod)).sort((a,c)=>SEV[a.sev]-SEV[c.sev]||(c.impact||0)-(a.impact||0));
+function findingsTable(D,mod,limit){
+  const list=D.findings.filter(f=>f.mods.includes(mod)).sort((a,c)=>SEV[a.sev]-SEV[c.sev]||(c.impact||0)-(a.impact||0)).slice(0,limit||99);
   if(!list.length)return'<p class="muted">Nothing flagged against the current thresholds.</p>';
   return'<div class="scroll"><table class="tbl"><thead><tr><th>Finding</th><th>Evidence</th><th>Likely cause</th><th class="r">Up to ₱ per month</th></tr></thead><tbody>'+
     list.map(f=>'<tr><td><span class="sev '+f.sev+'" title="'+({high:'High',watch:'Watch',info:'Note'})[f.sev]+'"></span><b>'+esc(f.title)+'</b></td><td>'+esc(f.evidence)+'</td><td>'+esc(f.cause)+'</td><td class="r">'+(f.impact!=null?peso(f.impact):'—')+'</td></tr>').join('')+'</tbody></table></div><p class="help">Severity dot: red is high, amber is watch, grey is a note. ₱ is the gain if the line reached its target; items overlap, so do not add them up.</p>';
 }
 function actionsTable(D,mod){
-  const list=D.actions.filter(f=>f.mods.includes(mod));
+  const list=D.actions.filter(f=>f.mods.includes(mod)).slice(0,6);
   if(!list.length)return'<p class="muted">No actions triggered.</p>';
   return'<div class="scroll"><table class="tbl"><thead><tr><th>Action</th><th>Check by</th><th>Within</th><th class="r">Up to ₱ per month</th></tr></thead><tbody>'+
     list.map(f=>'<tr><td>'+esc(f.action.text)+'</td><td>'+esc(f.action.verify)+'</td><td>'+f.action.days+' days</td><td class="r">'+(f.impact!=null?peso(f.impact):'—')+'</td></tr>').join('')+'</tbody></table></div>';
@@ -639,22 +993,24 @@ function walkRow(label,amt,sales,cls){const w=Math.max(0,Math.min(100,Math.abs(a
 
 const REPORTS={};
 
-REPORTS.snapshot=(b,p,D)=>{
-  const M=D.M,pv=prevPeriod(b,p),PM=pv?metrics(b,pv):{};
-  const pcb=bench('primePct');
-  const verdict='Prime cost is '+pct(M.primePct)+' of sales (target up to '+pct(pcb.ok,0)+'). Operating margin is '+pct(M.opMargin)+' before owner pay. After owner pay and estimated tax the business '+(M.trueNet<0?'loses ':'keeps ')+peso(Math.abs(M.trueNet))+' this period.';
-  const s=M.sales;
-  const walk='<div class="scroll"><table class="tbl"><thead><tr><th>Profit walk</th><th class="r">₱</th><th class="r">% of sales</th><th></th></tr></thead><tbody>'+
+function snapVerdict(M){const pcb=bench('primePct');return 'Prime cost is '+pct(M.primePct)+' of sales (target up to '+pct(pcb.ok,0)+'). Operating margin is '+pct(M.opMargin)+' before owner pay. After owner pay and estimated tax the business '+(M.trueNet<0?'loses ':'keeps ')+peso(Math.abs(M.trueNet))+' this period.';}
+function snapWalk(M,D){const s=M.sales;return '<div class="scroll"><table class="tbl"><thead><tr><th>Profit walk</th><th class="r">₱</th><th class="r">% of sales</th><th></th></tr></thead><tbody>'+
     walkRow('Gross sales',s,s,'')+walkRow('COGS',-M.cogs,s,'neg')+walkRow('Staff cost',-M.labor,s,'neg')+
     (M.rent!=null?walkRow('Rent',-M.rent,s,'neg'):'')+(M.util!=null?walkRow('Utilities',-M.util,s,'neg'):'')+(M.other!=null?walkRow('Other operating costs',-M.other,s,'neg'):'')+(M.dep?walkRow('Depreciation',-M.dep,s,'neg'):'')+
     '<tr class="total"><td>Operating profit</td><td class="r">'+peso(M.opProfit)+'</td><td class="r">'+pct(M.opMargin)+'</td><td class="bar"><i class="'+(M.opProfit<0?'neg':'res')+'" style="width:'+Math.max(0,Math.min(100,Math.abs(M.opProfit)/s*100))+'%"></i></td></tr>'+
     walkRow('Owner pay',-M.owner,s,'neg')+walkRow('Estimated tax ('+(M.taxCmp?M.taxCmp.rows.find(r=>r.key===M.taxRegime).label.split(' on ')[0].split(' + ')[0]:'')+')',-z(M.taxMonthly),s,'neg')+
-    '<tr class="total"><td>True net</td><td class="r">'+peso(M.trueNet)+'</td><td class="r">'+pct(M.trueNet/s)+'</td><td class="bar"><i class="'+(M.trueNet<0?'neg':'res')+'" style="width:'+Math.max(0,Math.min(100,Math.abs(M.trueNet)/s*100))+'%"></i></td></tr></tbody></table></div>';
-  const kpis='<div class="scroll"><table class="tbl"><thead><tr><th>Measure</th><th class="r">This period</th><th class="r">Previous</th><th class="r">Target</th><th>Status</th></tr></thead><tbody>'+
+    '<tr class="total"><td>True net</td><td class="r">'+peso(M.trueNet)+'</td><td class="r">'+pct(M.trueNet/s)+'</td><td class="bar"><i class="'+(M.trueNet<0?'neg':'res')+'" style="width:'+Math.max(0,Math.min(100,Math.abs(M.trueNet)/s*100))+'%"></i></td></tr></tbody></table></div>';}
+function snapKpis(M,PM,D){return '<div class="scroll"><table class="tbl"><thead><tr><th>Measure</th><th class="r">This period</th><th class="r">Previous</th><th class="r">Target</th><th>Status</th></tr></thead><tbody>'+
     kpi('Sales per operating day',M.salesPerDay,PM.salesPerDay,peso)+kpi('Guests per day',M.guestsPerDay,PM.guestsPerDay,v=>fix(v))+kpi('Average check',M.avgCheck,PM.avgCheck,peso)+
     kpi('COGS % of sales',M.cogsPct,PM.cogsPct,v=>pct(v),'cogsPct')+kpi('Labor % of sales',M.laborPct,PM.laborPct,v=>pct(v),'laborPct')+kpi('Prime cost % of sales',M.primePct,PM.primePct,v=>pct(v),'primePct')+
     kpi('Rent % of sales',M.rentPct,PM.rentPct,v=>pct(v),'rentPct')+kpi('Operating margin',M.opMargin,PM.opMargin,v=>pct(v),'opMargin')+
-    (D.be&&D.be.ok?kpi('Margin of safety',D.be.mos,null,v=>pct(v),'mos'):'')+(M.avtVar!=null?kpi('Actual minus theoretical COGS',M.avtVar,null,v=>fix(v*100)+' pts','avtVar'):'')+'</tbody></table></div>';
+    (D.be&&D.be.ok?kpi('Margin of safety',D.be.mos,null,v=>pct(v),'mos'):'')+(M.avtVar!=null?kpi('Actual minus theoretical COGS',M.avtVar,null,v=>fix(v*100)+' pts','avtVar'):'')+'</tbody></table></div>';}
+REPORTS.snapshot=(b,p,D)=>{
+  const M=D.M,pv=prevPeriod(b,p),PM=pv?metrics(b,pv):{};
+  const verdict=snapVerdict(M);
+  const s=M.sales;
+  const walk=snapWalk(M,D);
+  const kpis=snapKpis(M,PM,D);
   const avt=M.avtOk?'<p><b>Actual vs theoretical COGS:</b> actual '+peso(M.cogs)+', theoretical '+peso(M.theoCogs)+', gap '+peso(M.cogs-M.theoCogs)+'.</p>':'';
   return'<div class="verdict">'+esc(verdict)+'</div><h2>Measures against benchmarks</h2>'+kpis+'<h2>Where the money goes</h2>'+walk+avt+
     '<h2>Diagnosis</h2>'+findingsTable(D,'snapshot')+'<h2>Next actions, ranked</h2>'+actionsTable(D,'snapshot');
@@ -688,8 +1044,8 @@ REPORTS.breakeven=(b,p,D)=>{
   return'<div class="verdict">'+esc(verdict)+'</div>'+stats+tbl+treat+whatif+'<h2>Diagnosis</h2>'+findingsTable(D,'breakeven')+'<h2>Next actions, ranked</h2>'+actionsTable(D,'breakeven');
 };
 
-function shockCalc(b,p,D){
-  const M=D.M,sh=S.ui.shock,it=itemsOf(p).filter(i=>i.cost!=null&&i.units>0&&i.price>0);
+function shockCalc(b,p,D,sh0){
+  const M=D.M,sh=sh0||S.ui.shock,it=itemsOf(p).filter(i=>i.cost!=null&&i.units>0&&i.price>0);
   const theo={};it.forEach(i=>{theo[i.cat]=z(theo[i.cat])+i.cost*i.units});
   const tt=Object.values(theo).reduce((a,c)=>a+c,0),hasItems=tt>0&&D.M.costCover>=.5;
   const catPct=c=>z(num(sh.cat[c]))/100,wage=z(num(sh.wage))/100,all=z(num(sh.all))/100;
@@ -760,7 +1116,7 @@ function scatter(menu){
 REPORTS.menu=(b,p,D)=>{
   const m=D.menu;if(!m.ok)return'<p>At least three items need a price, recipe cost and units sold.</p>';
   const cnt=c=>m.by(c).length;
-  const verdict=cnt('Star')+' stars, '+cnt('Plowhorse')+' plowhorses, '+cnt('Puzzle')+' puzzles and '+cnt('Dog')+' dogs. Stars carry '+pct(m.cmShare('Star'),0)+' of contribution; plowhorses are '+pct(m.unitShare('Plowhorse'),0)+' of units but '+pct(m.cmShare('Plowhorse'),0)+' of contribution.';
+  const verdict=plural(cnt('Star'),'star')+', '+plural(cnt('Plowhorse'),'plowhorse')+', '+plural(cnt('Puzzle'),'puzzle')+' and '+plural(cnt('Dog'),'dog')+'. Stars carry '+pct(m.cmShare('Star'),0)+' of contribution; plowhorses are '+pct(m.unitShare('Plowhorse'),0)+' of units but '+pct(m.cmShare('Plowhorse'),0)+' of contribution.';
   const adv={Star:'Protect and feature prominently.',Plowhorse:'Raise price slightly, trim portion or cost, or bundle with a high-margin item.',Puzzle:'Promote, rename or have staff suggest it.',Dog:'Try one fix; remove if nothing improves.'};
   const rows=[...m.rows].sort((a,c)=>c.totCM-a.totCM).map(r=>'<tr><td>'+esc(r.name)+'<div class="help">'+esc(r.cat)+'</div></td><td><b>'+r.cls+'</b></td><td class="r">'+peso(r.price)+'</td><td class="r">'+pct(r.costPct,0)+'</td><td class="r">'+peso(r.cm)+'</td><td class="r">'+r.units+' ('+pct(r.mix,0)+')</td><td class="r">'+peso(r.totCM)+'</td><td>'+esc(adv[r.cls])+'</td></tr>').join('');
   return'<div class="verdict">'+esc(verdict)+'</div>'+scatter(m)+
@@ -772,12 +1128,418 @@ REPORTS.menu=(b,p,D)=>{
 /* =========================================================
    EVENTS
    ========================================================= */
+/* ---------- POS: backup sanitizing, stats, findings ---------- */
+function sanitizePos(q){
+  if(!q||typeof q!=='object')return null;
+  const P=emptyPos(),nz=v=>Number.isFinite(Number(v))?Number(v):0,okK=k=>typeof k==='string'&&k.length<=90;
+  P.keys=(Array.isArray(q.keys)?q.keys:[]).filter(k=>typeof k==='string'&&k.length<=24).slice(0,400000);
+  for(const k of['n','sales','disc','voidAmt','refundAmt','undated'])P[k]=nz(q[k]);
+  P.noId=!!q.noId;P.guestsUnknown=!!q.guestsUnknown;
+  const rec=(src,re,fields,strFields)=>{const o={};if(src&&typeof src==='object')for(const [k,v] of Object.entries(src)){
+    if(!okK(k)||!re.test(k)||!v||typeof v!=='object')continue;const r={};for(const f of fields)r[f]=nz(v[f]);
+    for(const f of(strFields||[]))r[f]=String(v[f]==null?'':v[f]).slice(0,80);
+    if(v.p!=null&&Number.isFinite(Number(v.p)))r.p=Number(v.p);o[k]=r}return o};
+  P.days=rec(q.days,/^\d{4}-\d{2}-\d{2}$/,['s','o']);
+  P.hours=rec(q.hours,/^([0-9]|1[0-9]|2[0-3])$/,['s','o']);
+  P.pay=rec(q.pay,/^~/,['v'],['name']);
+  P.chan=rec(q.chan,/^~/,['s','o'],['name']);
+  P.dev=rec(q.dev,/^~/,['s','o'],['name']);
+  P.items=rec(q.items,/^~/,['u','r'],['name','cat']);
+  P.files=(Array.isArray(q.files)?q.files:[]).slice(0,200).map(f=>({names:(Array.isArray(f&&f.names)?f.names:[]).slice(0,50).map(x=>String(x).slice(0,120)),at:nz(f&&f.at),orders:nz(f&&f.orders)}));
+  return P;
+}
+const sanitizeFlags=q=>{const o={};if(q&&typeof q==='object')for(const k of['grossSales','guests','operatingDays'])if(q[k])o[k]=true;return o};
+const DOWN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const hourLabel=h=>(h%12||12)+':00 '+(h<12?'AM':'PM');
+function posStats(p){
+  const P=p&&p.pos;if(!P||!(P.n>0||P.sales))return null;
+  const R={P,n:P.n,sales:P.sales,avg:P.n>0?P.sales/P.n:null};
+  R.hrs=Object.entries(P.hours).map(([h,v])=>({h:+h,s:v.s,o:v.o})).sort((a,c)=>a.h-c.h);
+  R.totH=R.hrs.reduce((a,x)=>a+x.s,0);
+  const top=[...R.hrs].sort((a,c)=>c.s-a.s);R.top3=top.slice(0,3);
+  R.top3Share=R.totH>0?R.top3.reduce((a,x)=>a+x.s,0)/R.totH:null;
+  const maxO=Math.max(0,...R.hrs.map(x=>x.o));R.quiet=R.hrs.filter(x=>maxO>0&&x.o<=.25*maxO);
+  R.days=Object.entries(P.days).map(([d,v])=>{const [y,m,da]=d.split('-').map(Number);return{d,s:v.s,o:v.o,dow:new Date(y,m-1,da).getDay()}});
+  R.dow=[0,1,2,3,4,5,6].map(k=>{const ds=R.days.filter(x=>x.dow===k);return{k,n:ds.length,avgS:ds.length?ds.reduce((a,x)=>a+x.s,0)/ds.length:null,avgO:ds.length?ds.reduce((a,x)=>a+x.o,0)/ds.length:null}});
+  R.avgDay=R.days.length?R.days.reduce((a,x)=>a+x.s,0)/R.days.length:null;
+  R.pay=Object.values(P.pay).sort((a,c)=>c.v-a.v);
+  R.chan=Object.values(P.chan).sort((a,c)=>c.s-a.s);
+  const rung=P.sales+P.refundAmt+P.voidAmt;
+  R.voidRate=rung>0?(P.voidAmt+P.refundAmt)/rung:null;
+  const gross=P.sales+P.refundAmt+P.disc;R.discRate=gross>0?P.disc/gross:null;
+  return R;
+}
+function posFindings(p){
+  const ps=posStats(p),F=[];if(!ps)return F;const P=ps.P;
+  const add=o=>F.push(Object.assign({sev:'info',mods:['pos'],impact:null},o));
+  const vr=bench('voidRate'),dr=bench('discRate');
+  if(ps.voidRate!=null&&ps.voidRate>vr.ok)add({id:'voids',sev:ps.voidRate>vr.warn?'high':'watch',mods:['pos','snapshot'],title:'Voids and refunds are above the usual range',
+    evidence:'Voids '+peso(P.voidAmt)+' and refunds '+peso(P.refundAmt)+' are '+pct(ps.voidRate)+' of sales rung up (app default: up to '+pct(vr.ok,0)+').',
+    cause:'Order-entry mistakes, remakes and unrecorded giveaways can all sit behind voids.',
+    action:{text:'Review voids by cashier and device for the last two weeks and require a reason for each one.',verify:'Void and refund rate under '+pct(vr.ok,0),days:30}});
+  if(ps.discRate!=null&&ps.discRate>dr.ok)add({id:'disc',sev:ps.discRate>dr.warn?'high':'watch',mods:['pos','snapshot'],title:'Discounts take a large share of gross sales',
+    evidence:'Discounts of '+peso(P.disc)+' are '+pct(ps.discRate)+' of sales before discount (app default: up to '+pct(dr.ok,0)+').',
+    cause:'Promos and manual markdowns add to mandatory senior and PWD discounts, which cannot be reduced.',
+    action:{text:'Tag each discount by type in the POS so voluntary promos can be separated from mandatory ones, then review the promos.',verify:'Voluntary discounts under target',days:30}});
+  if(ps.top3Share!=null&&ps.hrs.length>=4&&ps.top3Share>=.5)add({id:'peak',title:'Demand is concentrated in a few hours',
+    evidence:'The three busiest hours ('+ps.top3.map(x=>hourLabel(x.h)).join(', ')+') bring '+pct(ps.top3Share,0)+' of sales.',
+    cause:'Typical for cafes, but fixed staffing across the day then wastes labor outside the peaks.',
+    action:{text:'Roster and prep to the peak hours, and keep a minimal crew in the quieter ones.',verify:'Labor hours follow hourly sales',days:30}});
+  if(ps.quiet.length>=2)add({id:'quiet',title:ps.quiet.length+' hours have very few orders',
+    evidence:ps.quiet.map(x=>hourLabel(x.h)+' ('+x.o+' orders)').slice(0,6).join(', ')+'. Each has a quarter or less of the busiest hour\'s orders.',
+    cause:'Opening hours or staffing may not match when guests come.',
+    action:{text:'Test a time-limited offer in those hours for four weeks, or shorten hours or move shifts if it does not lift orders.',verify:'Orders in those hours up, or labor hours down',days:60}});
+  const valid=ps.dow.filter(x=>x.n>=2&&x.avgS!=null);
+  if(valid.length>=4){const mean=valid.reduce((a,x)=>a+x.avgS,0)/valid.length,weak=valid.filter(x=>x.avgS<.7*mean);
+    if(weak.length)add({id:'weakday',sev:'watch',title:'Some weekdays are much slower than the rest',
+      evidence:weak.map(x=>DOWN[x.k]+' averages '+peso(x.avgS)+' ('+pct(1-x.avgS/mean,0)+' below the average weekday)').join('; ')+'.',
+      cause:'Local routines, office and school schedules, or competing events.',
+      action:{text:'Try a weekday offer or a shorter day on the slowest day, and compare sales for four weeks.',verify:'Slow-day sales per day up, or labor per day down',days:60}})}
+  return F;
+}
+
+/* ---------- POS: Sales patterns report ---------- */
+REPORTS.pos=(b,p,D)=>{
+  const ps=posStats(p);if(!ps)return'<p>No POS data has been imported for this period.</p>';
+  const P=ps.P,nd=ps.days.length;
+  const payTot=ps.pay.reduce((a,x)=>a+x.v,0),dig=ps.pay.filter(x=>x.name!=='Cash').reduce((a,x)=>a+x.v,0);
+  const bits=[P.n+' orders over '+nd+' days, averaging '+peso(ps.avg)+' per order'];
+  if(ps.top3.length&&ps.totH>0)bits.push('the busiest hour is '+hourLabel(ps.top3[0].h)+' ('+pct(ps.top3[0].s/ps.totH,0)+' of sales)');
+  if(payTot>0)bits.push('cashless payments are '+pct(dig/payTot,0)+' of sales');
+  const stats='<div class="grid g3"><div class="stat"><b>'+P.n+'</b><span>Orders</span></div><div class="stat"><b>'+peso(P.sales)+'</b><span>Sales after discounts, voids and refunds</span></div><div class="stat"><b>'+peso(ps.avg)+'</b><span>Average per order</span></div><div class="stat"><b>'+nd+'</b><span>Days with sales</span></div><div class="stat"><b>'+peso(P.disc)+'</b><span>Discounts ('+pct(ps.discRate)+')</span></div><div class="stat"><b>'+peso(P.voidAmt+P.refundAmt)+'</b><span>Voids and refunds ('+pct(ps.voidRate)+')</span></div></div>';
+  const maxS=Math.max(1,...ps.hrs.map(x=>x.s));
+  const hours=ps.hrs.length?'<h2>Demand by hour</h2><div class="scroll"><table class="tbl"><thead><tr><th>Hour</th><th class="r">Orders</th><th class="r">Sales</th><th class="r">Average order</th><th class="r">Share</th><th></th></tr></thead><tbody>'+
+    ps.hrs.map(x=>'<tr><td>'+hourLabel(x.h)+'</td><td class="r">'+x.o+'</td><td class="r">'+peso(x.s)+'</td><td class="r">'+(x.o>0?peso(x.s/x.o):'—')+'</td><td class="r">'+pct(ps.totH>0?x.s/ps.totH:null,0)+'</td><td class="bar"><i style="width:'+Math.max(0,Math.min(100,x.s/maxS*100)).toFixed(0)+'%"></i></td></tr>').join('')+'</tbody></table></div>'
+    :'<h2>Demand by hour</h2><p class="muted">The imported files have no time of day, so hourly demand is not available. Export with a date and time to see it.</p>';
+  const meanDow=ps.dow.filter(x=>x.avgS!=null);const md=meanDow.length?meanDow.reduce((a,x)=>a+x.avgS,0)/meanDow.length:null;
+  const dow='<h2>Demand by weekday</h2><div class="scroll"><table class="tbl"><thead><tr><th>Day</th><th class="r">Days in data</th><th class="r">Sales per day</th><th class="r">Orders per day</th><th class="r">Against the average day</th></tr></thead><tbody>'+
+    ps.dow.filter(x=>x.n>0).map(x=>'<tr><td>'+DOWN[x.k]+'</td><td class="r">'+x.n+'</td><td class="r">'+peso(x.avgS)+'</td><td class="r">'+fix(x.avgO)+'</td><td class="r">'+(md?pct(x.avgS/md-1,0):'—')+'</td></tr>').join('')+'</tbody></table></div>'+(ps.dow.some(x=>x.n===1)?'<p class="help">Weekdays seen only once are shown but not used for findings.</p>':'');
+  const mix=(rows,label,valKey,ordKey)=>rows.length?'<div class="scroll"><table class="tbl"><thead><tr><th>'+label+'</th><th class="r">Sales</th><th class="r">Share</th>'+(ordKey?'<th class="r">Orders</th><th class="r">Average order</th>':'')+'</tr></thead><tbody>'+
+    rows.map(x=>{const v=x[valKey],tot=rows.reduce((a,y)=>a+y[valKey],0);return'<tr><td>'+esc(x.name)+'</td><td class="r">'+peso(v)+'</td><td class="r">'+pct(tot>0?v/tot:null,0)+'</td>'+(ordKey?'<td class="r">'+z(x[ordKey])+'</td><td class="r">'+(x[ordKey]>0?peso(v/x[ordKey]):'—')+'</td>':'')+'</tr>'}).join('')+'</tbody></table></div>':'<p class="muted">Not in the imported files.</p>';
+  const leak='<div class="scroll"><table class="tbl"><thead><tr><th></th><th class="r">₱</th><th class="r">Share</th></tr></thead><tbody><tr><td>Discounts</td><td class="r">'+peso(P.disc)+'</td><td class="r">'+pct(ps.discRate)+' of sales before discount</td></tr><tr><td>Voids</td><td class="r">'+peso(P.voidAmt)+'</td><td class="r" rowspan="2">'+pct(ps.voidRate)+' of sales rung up</td></tr><tr><td>Refunds</td><td class="r">'+peso(P.refundAmt)+'</td></tr></tbody></table></div>';
+  const devs=Object.values(P.dev).length>1?'<h2>By device</h2>'+mix(Object.values(P.dev).sort((a,c)=>c.s-a.s),'Device','s','o'):'';
+  return'<div class="verdict">'+esc(bits.join('; ')+'.')+'</div>'+stats+hours+dow+'<h2>Order type</h2>'+mix(ps.chan,'Type','s','o')+'<h2>Payment method</h2>'+mix(ps.pay,'Method','v')+devs+'<h2>Discounts, voids and refunds</h2>'+leak+
+    '<h2>Diagnosis</h2>'+findingsTable(D,'pos')+'<h2>Next actions, ranked</h2>'+actionsTable(D,'pos');
+};
+
+/* ---------- POS: import tab and wizard ---------- */
+const readBuf=f=>f.arrayBuffer?f.arrayBuffer():new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(new Error('Could not read the file'));r.readAsArrayBuffer(f)});
+async function ingestFiles(list){
+  const b=curBiz();if(!b){toast('Create a business first');return}
+  const files=[],errors=[];
+  for(const f of list){try{files.push(await readPosFile(f.name,await readBuf(f)))}catch(e){errors.push({name:f.name,msg:e&&e.message?e.message:String(e)})}}
+  S.ui.tab='import';S.ui.report=null;
+  if(!files.length){S.ui.imp=null;render();toast(errors.length?errors[0].name+': '+errors[0].msg:'No files were read');return}
+  S.ui.imp={files,errors,map:autoMapNH(files[0].nh),kind:'auto',dateOrder:'auto',netTotals:false,month:'date',mode:'skip',update:true};
+  render();window.scrollTo(0,0);
+}
+async function loadShared(){
+  try{
+    if(!/[?&]shared=/.test(location.search))return;
+    history.replaceState(null,'',location.pathname);
+    if(!window.caches)return;
+    const c=await caches.open('cafe-analyst-share'),keys=await c.keys(),files=[];
+    for(const k of keys){const r=await c.match(k);if(!r)continue;const buf=await r.arrayBuffer();files.push({name:decodeURIComponent(k.url.split('/').pop()),arrayBuffer:async()=>buf});await c.delete(k)}
+    if(!curBiz()){toast('Create a business first, then share the file again');return}
+    if(files.length)await ingestFiles(files);else toast('No files were received');
+  }catch(e){}
+}
+const impCfg=I=>({map:I.map,kind:I.kind,dateOrder:I.dateOrder,netTotals:I.netTotals,month:I.month,mode:I.mode,update:I.update});
+function orderSummary(o){
+  const w=o.w,when=w?w.y+'-'+pad2x(w.m)+'-'+pad2x(w.d)+(w.hasTime?' '+pad2x(w.h)+':'+pad2x(w.mi):''):'no date';
+  const live=o.lines.filter(l=>!l.void),amt=o.daily?o.sales:o.lines.length?live.reduce((a,l)=>a+l.net,0):o.amount;
+  const items=o.daily?'Daily total'+(o.ord!=null?', '+o.ord+' orders':''):o.lines.length?o.lines.slice(0,3).map(l=>(l.qty!==1?l.qty+' x ':'')+l.name+(l.void?' (void)':'')).join(', ')+(o.lines.length>3?', ...':''):'Order total'+(o.void?' (void)':'');
+  return{when,items,amt};
+}
+function impWizard(b,p){
+  const I=S.ui.imp;if(!I)return'';
+  const first=I.files[0],cfg=impCfg(I),res=interpret(I.files,cfg),plan=runImport(b,res,cfg,false);
+  const detected=res.fileInfo[0]&&res.fileInfo[0].kind,kind=cfg.kind!=='auto'?cfg.kind:detected,auto=autoMapNH(first.nh);
+  const sel=k=>{const cur=I.map[k]!==undefined?I.map[k]:(auto[k]||'');
+    return'<tr><td><label for="im-'+k+'">'+PFL[k]+'</label></td><td><select id="im-'+k+'" data-imp="map" data-f="'+k+'"><option value="">(not in file)</option>'+first.headers.map((h,i)=>'<option value="'+esc(first.nh[i])+'"'+(first.nh[i]===cur?' selected':'')+'>'+esc(h||'(blank)')+'</option>').join('')+'</select></td></tr>'};
+  let fo=0,fs=0,fd=0,fv=0;res.orders.forEach(o=>{fo++;if(o.daily){fs+=o.sales;return}if(o.lines.length){o.lines.forEach(l=>{if(l.void)fv+=Math.abs(l.gross);else{fs+=l.net;fd+=l.disc}})}else if(o.void)fv+=Math.abs(o.amount);else{fs+=o.amount;fd+=o.disc||0}});
+  const files='<div class="scroll"><table class="tbl"><thead><tr><th>File</th><th class="r">Rows</th><th>Detected</th><th>Status</th></tr></thead><tbody>'+res.fileInfo.map(i=>'<tr><td>'+esc(i.name)+'</td><td class="r">'+i.rows+'</td><td>'+esc(KIND_LABEL[i.kind]||'unknown')+'</td><td>'+(i.error?chip(i.error,'bad'):chip('Readable','good'))+'</td></tr>').join('')+I.errors.map(e=>'<tr><td>'+esc(e.name)+'</td><td></td><td></td><td>'+chip(e.msg,'bad')+'</td></tr>').join('')+'</tbody></table></div>';
+  const kindOpts=[['auto','Detect automatically'+(detected?' ('+KIND_LABEL[detected]+')':'')]].concat(Object.entries(KIND_LABEL));
+  const radio=(k,v,l)=>'<label style="display:block"><input type="radio" name="io-'+k+'" data-imp="opt" data-k="'+k+'" value="'+v+'"'+(I[k]===v?' checked':'')+'>'+l+'</label>';
+  const opts='<div class="grid g2"><div class="field"><label for="io-kind">Export type</label><select id="io-kind" data-imp="opt" data-k="kind">'+kindOpts.map(([v,l])=>'<option value="'+v+'"'+(I.kind===v?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></div>'+
+    '<div class="field"><label for="io-date">Date format</label><select id="io-date" data-imp="opt" data-k="dateOrder">'+[['auto','Detect automatically'],['mdy','Month first (11/03/2026 is 3 November)'],['dmy','Day first (11/03/2026 is 11 March)']].map(([v,l])=>'<option value="'+v+'"'+(I.dateOrder===v?' selected':'')+'>'+l+'</option>').join('')+'</select></div></div>'+
+    '<div class="grid g2"><div class="field"><b>Which period do the rows belong to?</b>'+radio('month','date','By each row\'s date (creates periods as needed)')+radio('month','selected','All rows go to the selected period ('+esc(periodLabel(p))+')')+'</div>'+
+    '<div class="field"><b>If orders were imported before</b>'+radio('mode','skip','Skip them and add only new orders')+radio('mode','replace','Replace all POS data in the affected periods')+'</div></div>'+
+    '<div class="field"><label><input type="checkbox" data-imp="opt" data-k="netTotals"'+(I.netTotals?' checked':'')+'>Totals in the file are already after discounts</label><div class="help">Leave unticked if the total is before the discount column is taken off.</div></div>'+
+    '<div class="field"><label><input type="checkbox" data-imp="opt" data-k="update"'+(I.update?' checked':'')+'>Also update Gross sales, Guests and Operating days on the Data tab</label></div>';
+  const map='<h3>Columns</h3><p class="help">Detected from the file headers. Change any that look wrong.</p><div class="scroll"><table class="tbl"><tbody>'+(KIND_FIELDS[kind]||KIND_FIELDS.lines).map(sel).join('')+'</tbody></table></div>';
+  const months=plan.months.length?'<div class="scroll"><table class="tbl"><thead><tr><th>Period</th><th class="r">New orders</th><th class="r">Already imported</th><th class="r">Sales after import</th><th class="r">Days with sales</th></tr></thead><tbody>'+plan.months.map(m=>'<tr><td>'+esc(m.periodLabel)+'</td><td class="r">'+m.nNew+'</td><td class="r">'+m.nDup+'</td><td class="r">'+peso(m.sales)+'</td><td class="r">'+m.days+'</td></tr>').join('')+'</tbody></table></div>':'';
+  const sample=[...res.orders.values()].slice(0,5).map(orderSummary);
+  const prev=sample.length?'<h3>First rows as read</h3><div class="scroll"><table class="tbl"><thead><tr><th>When</th><th>Items</th><th class="r">Amount</th></tr></thead><tbody>'+sample.map(s=>'<tr><td>'+esc(s.when)+'</td><td>'+esc(s.items)+'</td><td class="r">'+peso(s.amt)+'</td></tr>').join('')+'</tbody></table></div>':'';
+  const itemsOnly=res.itemSummary.size?'<p>'+res.itemSummary.size+' item(s) will update units sold in '+esc(periodLabel(p))+'.</p>':'';
+  const warn=res.warn.length?'<ul>'+res.warn.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'';
+  const can=plan.orders>0||plan.itemsOnly;
+  return'<div class="panel"><h2>Check before importing</h2>'+files+opts+map+
+    '<h3>Preview</h3><p>The files contain <b>'+fo+'</b> order(s) with <b>'+peso(fs)+'</b> in sales after discounts'+(fd?', '+peso(fd)+' in discounts':'')+(fv?' and '+peso(fv)+' in voids':'')+'. <b>'+plan.orders+'</b> are new'+(plan.dups?' and '+plan.dups+' were imported before':'')+'.</p>'+itemsOnly+months+warn+prev+
+    '<div class="row" style="margin-top:12px"><button class="pri" data-act="posImport"'+(can?'':' disabled')+'>Import</button><button data-act="posCancel">Cancel</button></div>'+(can?'':'<p class="help">Nothing new to import with these settings.</p>')+'</div>';
+}
+function posHistory(p){
+  const P=p.pos;if(!P||!(P.n>0||P.sales))return'<div class="panel flat"><p class="muted">No POS data has been imported for '+esc(periodLabel(p))+' yet.</p></div>';
+  const ds=Object.keys(P.days).sort();
+  return'<div class="panel"><h2>Imported for '+esc(periodLabel(p))+'</h2><p>'+P.n+' orders, '+peso(P.sales)+' in sales, '+ds.length+' days with sales'+(ds.length?' ('+ds[0]+' to '+ds[ds.length-1]+')':'')+'.</p>'+
+    (P.files.length?'<ul>'+P.files.slice(-8).reverse().map(f=>'<li>'+esc(new Date(f.at).toLocaleDateString('en-PH',{dateStyle:'medium'}))+': '+esc(f.names.join(', '))+' ('+f.orders+' new orders)</li>').join('')+'</ul>':'')+
+    '<button class="danger" data-act="posClear">Remove POS data for this period</button></div>';
+}
+function viewImport(b,p){
+  const spec=[['order_id','Unique per order, and per device if several devices sell'],['datetime','Local time, for example 2026-11-03 14:35'],['device','Name of the device or counter'],['cashier','Optional'],['channel','dine-in, takeout or delivery'],['item','Item name as on the menu'],['category','Coffee, Other drinks, Food, Ice cream'],['qty','Number of units on the line'],['unit_price','Plain number, no peso sign'],['discount','Peso discount on the line, 0 if none'],['line_total','qty x unit_price, before the discount'],['payment','cash, gcash, maya or card'],['status','paid, void or refund']];
+  return'<h1>Import from your POS</h1><p class="muted">Choose the files exported from your POS. Select the files from every device together; orders already imported are skipped, so importing the same file twice is safe.</p>'+
+    '<div class="panel drop" data-drop><div class="row"><button class="pri" data-act="pickPos">Choose files</button><button data-act="posTemplate">Download export template</button></div>'+
+    '<p class="help">Accepted: CSV, TSV, TXT, Excel (.xlsx) and JSON. You can also drop files on this box. On Android, once the app is installed, you can share a file to Cafe Analyst from your Files app.</p>'+
+    '<input type="file" id="file-pos" multiple accept=".csv,.tsv,.txt,.json,.xlsx,text/csv,text/plain,application/json" hidden>'+
+    '<details><summary>Recommended export format</summary><p class="help">One row per item sold. Other layouts also work: one row per order, daily totals, or item totals. The app detects them and lets you fix the columns.</p><div class="scroll"><table class="tbl"><thead><tr><th>Column</th><th>Meaning</th></tr></thead><tbody>'+spec.map(s=>'<tr><td><code>'+s[0]+'</code></td><td>'+esc(s[1])+'</td></tr>').join('')+'</tbody></table></div></details></div>'+
+    '<div id="imp-wizard">'+impWizard(b,p)+'</div>'+posHistory(p);
+}
+
+/* =========================================================
+   STRATEGY REPORTS: SWOT, Porter's Five Forces, full mini-study
+   Owner inputs (market answers, SWOT notes) are per business, not per period.
+   ========================================================= */
+const MKT=[
+  {k:'compN',force:'rivalry',label:'Direct competitors within a 5-minute walk',type:'count',help:'Cafes and coffee stalls selling similar drinks.',score:v=>v<=0?1:v<=2?2:v<=5?3:v<=10?4:5},
+  {k:'diff',force:'rivalry',label:'How similar is your offer to nearby cafes?',type:'scale',lo:'Very different',hi:'Almost identical',score:v=>v},
+  {k:'demand',force:'rivalry',label:'Local coffee demand over the past year',type:'scale',lo:'Growing fast',hi:'Shrinking',score:v=>v},
+  {k:'newOpen',force:'entrants',label:'New cafes opened nearby in the last 12 months',type:'count',score:v=>v<=0?1:v===1?2:v<=3?3:v<=5?4:5},
+  {k:'entryCost',force:'entrants',label:'Cost for a rival to open a small cafe here',type:'select',options:[['low','Under ₱500,000 (stall or small counter)'],['mid','₱500,000 to ₱1.5 million'],['high','Over ₱1.5 million']],help:'One Philippine guide puts a 50 sqm, 18-seat cafe at about ₱1.5 million; mobile coffee needs far less.',score:v=>({low:5,mid:3,high:1})[v]},
+  {k:'loyalty',force:'entrants',label:'How loyal are your regulars?',type:'scale',lo:'Very loyal',hi:'Would switch easily',score:v=>v},
+  {k:'suppliers',force:'suppliers',label:'Reliable suppliers of beans and milk you could buy from',type:'count',score:v=>v<=1?5:v===2?4:v===3?3:v<=5?2:1},
+  {k:'switchCost',force:'suppliers',label:'How hard is it to switch supplier?',type:'scale',lo:'Very easy',hi:'Very hard',score:v=>v},
+  {k:'priceSens',force:'buyers',label:'How price-sensitive are your guests?',type:'scale',lo:'Not at all',hi:'Very',score:v=>v},
+  {k:'subs',force:'substitutes',label:'Milk tea shops, convenience stores and other substitutes within a 5-minute walk',type:'count',score:v=>v<=0?1:v<=2?2:v<=5?3:v<=10?4:5},
+  {k:'subGap',force:'substitutes',label:'Substitute prices compared with your drinks',type:'scale',lo:'Much more expensive',hi:'Much cheaper',score:v=>v}
+];
+const FORCES=[['rivalry','Competitive rivalry'],['entrants','Threat of new entrants'],['suppliers','Supplier power'],['buyers','Buyer power'],['substitutes','Threat of substitutes']];
+const SWQ={S:'Strengths',W:'Weaknesses',O:'Opportunities',T:'Threats'};
+function sanitizeMarket(m){const o={};if(!m||typeof m!=='object')return o;
+  for(const f of MKT){const v=m[f.k];if(v==null||v==='')continue;
+    if(f.type==='select'){if(f.options.some(x=>x[0]===v))o[f.k]=v}
+    else{const n=Number(v);if(Number.isFinite(n)&&n>=(f.type==='scale'?1:0)&&n<=(f.type==='scale'?5:999))o[f.k]=String(n)}}
+  return o}
+function sanitizeSwot(s){const o={};if(!s||typeof s!=='object')return o;
+  for(const q of Object.keys(SWQ))if(Array.isArray(s[q]))o[q]=s[q].map(x=>String(x).trim().slice(0,120)).filter(Boolean).slice(0,4);return o}
+const mapPct=(v,t)=>{for(let i=0;i<t.length;i++)if(v<t[i])return i+1;return t.length+1};
+
+/* ---- Porter's Five Forces ---- */
+function autoInd(k,p,D){
+  const M=D.M,out=[],ps=posStats(p);
+  if(k==='suppliers'){
+    if(M.cogsPct!=null)out.push({label:'Ingredient cost share of sales',value:pct(M.cogsPct),score:mapPct(M.cogsPct,[.25,.30,.35,.40]),tag:'Data'});
+    out.push({label:'Retail coffee price outlook',value:'about +'+REF.market.coffeePreset+'%',score:4,tag:'Reference'});
+  }
+  if(k==='buyers'&&ps){
+    if(ps.discRate!=null)out.push({label:'Discounts as a share of sales before discount',value:pct(ps.discRate),score:mapPct(ps.discRate,[.03,.05,.10,.15]),tag:'Data'});
+    const tot=ps.chan.reduce((a,x)=>a+x.s,0),dl=ps.chan.find(x=>x.name==='Delivery');
+    if(dl&&tot>0)out.push({label:'Delivery share of sales',value:pct(dl.s/tot,0),score:mapPct(dl.s/tot,[.05,.15,.30,.50]),tag:'Data'});
+  }
+  if(k==='substitutes'){
+    const it=itemsOf(p).filter(i=>i.units>0),tu=it.reduce((a,i)=>a+i.units,0);
+    if(tu>0){const cu=it.filter(i=>i.cat==='Coffee').reduce((a,i)=>a+i.units,0)/tu;out.push({label:'Coffee share of units sold',value:pct(cu,0),score:mapPct(cu,[.4,.6,.8,.9]),tag:'Data'})}
+  }
+  return out;
+}
+function porterCalc(b,p,D){
+  const mk=b.market||{};
+  return FORCES.map(([k,name])=>{
+    const ind=[];
+    MKT.filter(f=>f.force===k).forEach(f=>{
+      const raw=mk[f.k];if(raw==null||raw==='')return;
+      const v=f.type==='select'?raw:num(raw);if(v==null)return;
+      if(f.type==='scale'&&!(v>=1&&v<=5))return;if(f.type==='count'&&v<0)return;
+      const sc=f.score(v);if(!(sc>=1&&sc<=5))return;
+      ind.push({label:f.label,value:f.type==='select'?f.options.find(x=>x[0]===v)[1]:f.type==='scale'?v+' of 5':String(v),score:sc,tag:'Owner'});
+    });
+    autoInd(k,p,D).forEach(i=>ind.push(i));
+    const avg=ind.length?ind.reduce((a,i)=>a+i.score,0)/ind.length:null;
+    return{k,name,ind,avg,rating:avg==null?null:avg<=2.4?'Low':avg<=3.4?'Moderate':'High',owner:ind.filter(i=>i.tag==='Owner').length};
+  });
+}
+const PORTER_TXT={
+  rivalry:{Low:['Few close rivals nearby, so you can hold prices and compete on service and consistency.','Keep an eye on new openings; a quiet field invites entrants.'],
+    Moderate:['A fair number of rivals sell similar drinks, so guests can compare easily.','Sharpen one clear difference, such as a signature drink or an ice-cream pairing, rather than matching other cafes\' prices.'],
+    High:['Many near-identical rivals chase the same guests, which pushes prices down and costs up.','Avoid price-matching. Use the menu engineering report to protect your stars and build one offer rivals do not have.']},
+  entrants:{Low:['Opening a rival is costly or your regulars are loyal, so new entrants are a limited threat.','Keep regulars loyal with consistency and track new openings each quarter.'],
+    Moderate:['Entry is possible and some regulars could be tempted away.','Build loyalty cheaply: a stamp card, knowing regulars\' orders, a signature drink.'],
+    High:['Cheap entry (stalls and small counters) and easily switched guests mean new rivals can appear quickly.','Lock in habit with loyalty perks, pre-orders and a signature item; these are cheaper than price cuts.']},
+  suppliers:{Low:['You have several suppliers and can switch easily, so suppliers cannot dictate terms.','Get at least two quotes a year for beans and milk.'],
+    Moderate:['You depend on a few suppliers and ingredient costs are a meaningful share of sales.','Compare supplier quotes now and negotiate volume terms before the expected increases.'],
+    High:['Few suppliers, higher switching costs and rising coffee prices give suppliers pricing power over you.','Run the price and cost-shock report, qualify a second supplier and reprice in small steps.']},
+  buyers:{Low:['Guests are not very price-sensitive and discounts are small, so you largely set the price.','Test small price changes on your stars before cutting anything.'],
+    Moderate:['Guests compare prices and respond to promotions.','Use targeted offers (quiet hours) instead of blanket discounts.'],
+    High:['Guests are price-sensitive or lean on discounts and delivery apps, which squeezes your margin.','Cap discounts, review delivery pricing and fees, and push dine-in bundles.']},
+  substitutes:{Low:['Few alternatives (milk tea, convenience-store coffee, instant mixes) compete for the same occasion.','Keep your edge in quality and experience.'],
+    Moderate:['Guests have other easy ways to get a drink or a cold treat.','Make the visit worth it: seating, ice-cream add-ons and quick service at the peaks.'],
+    High:['Cheaper, convenient substitutes are close, or your sales lean heavily on coffee.','Widen the menu with non-coffee drinks and ice cream, and keep a low-price entry item.']}
+};
+function porterOut(b,p,D){
+  const F=porterCalc(b,p,D),rated=F.filter(f=>f.rating),owner=F.reduce((a,f)=>a+f.owner,0);
+  if(!rated.length)return'<div class="verdict">No force can be rated yet. Answer a few of the market questions above.</div>';
+  const hi=[...rated].sort((a,c)=>c.avg-a.avg),lo=hi[hi.length-1];
+  const verdict='Highest pressure comes from '+hi[0].name.toLowerCase()+' ('+hi[0].rating.toLowerCase()+', '+fix(hi[0].avg)+' of 5)'+(hi.length>1?'; lowest from '+lo.name.toLowerCase()+' ('+lo.rating.toLowerCase()+', '+fix(lo.avg)+')':'')+'.'+(owner<5?' Only '+owner+' market question(s) are answered, so treat this as a first read.':'');
+  const cls={Low:'good',Moderate:'watch',High:'bad'};
+  const rows=F.map(f=>{
+    if(!f.rating)return'<tr><td><b>'+esc(f.name)+'</b></td><td>'+chip('Not rated')+'</td><td class="r">—</td><td colspan="3" class="muted">Answer the questions for this force above.</td></tr>';
+    const t=PORTER_TXT[f.k][f.rating];
+    return'<tr><td><b>'+esc(f.name)+'</b></td><td>'+chip(f.rating,cls[f.rating])+'</td><td class="r">'+fix(f.avg)+'</td><td class="bar"><i style="width:'+(f.avg/5*100).toFixed(0)+'%"></i></td>'+
+      '<td><ul style="margin:0;padding-left:16px">'+f.ind.map(i=>'<li>'+esc(i.label)+': '+esc(i.value)+' (score '+i.score+') '+chip(i.tag,i.tag==='Owner'?'':i.tag==='Data'?'good':'watch')+'</li>').join('')+'</ul></td>'+
+      '<td>'+esc(t[0])+'<div class="muted">Next: '+esc(t[1])+'</div></td></tr>';
+  }).join('');
+  return'<div class="verdict">'+esc(verdict)+'</div><div class="scroll"><table class="tbl"><thead><tr><th>Force</th><th>Pressure</th><th class="r">Score</th><th></th><th>Based on</th><th>What it means</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<p class="help">Each indicator is scored 1 (little pressure) to 5 (heavy pressure) and a force is the average: Low up to 2.4, Moderate up to 3.4, High above. Scores are judgement, not measurement. Tags: Owner is your answer, Data comes from this period\'s figures, Reference comes from the shared reference.</p>';
+}
+REPORTS.porter=(b,p,D)=>{
+  const mk=b.market||{};
+  const field=f=>{const v=mk[f.k]==null?'':mk[f.k];let ctl;
+    if(f.type==='select')ctl='<select id="mk-'+f.k+'" data-mkt="'+f.k+'"><option value="">(not answered)</option>'+f.options.map(o=>'<option value="'+o[0]+'"'+(v===o[0]?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select>';
+    else if(f.type==='scale')ctl='<select id="mk-'+f.k+'" data-mkt="'+f.k+'"><option value="">(not answered)</option>'+[1,2,3,4,5].map(n=>'<option value="'+n+'"'+(String(v)===String(n)?' selected':'')+'>'+n+(n===1?', '+f.lo:n===5?', '+f.hi:'')+'</option>').join('')+'</select>';
+    else ctl='<input type="text" inputmode="numeric" id="mk-'+f.k+'" data-mkt="'+f.k+'" value="'+esc(v)+'" placeholder="number">';
+    return'<div class="field"><label for="mk-'+f.k+'">'+esc(f.label)+'</label>'+ctl+(f.help?'<div class="help">'+esc(f.help)+'</div>':'')+'</div>'};
+  const groups=FORCES.map(([k,n])=>'<div><h3>'+esc(n)+'</h3>'+MKT.filter(f=>f.force===k).map(field).join('')+'</div>').join('');
+  return'<div class="panel no-print"><h2>Your local market</h2><p class="help">Answer from what you see around the shop. Blank answers are left out. These are saved for this business, not for one period.</p><div class="grid g2">'+groups+'</div></div><div id="porter-out">'+porterOut(b,p,D)+'</div>';
+};
+
+/* ---- SWOT ---- */
+function swotItems(b,p,D){
+  const M=D.M,Q={S:[],W:[],O:[],T:[]},ps=posStats(p),menu=D.menu;
+  const add=(q,o)=>Q[q].push(Object.assign({w:0},o));
+  const have=M.sales>0&&M.cogs!=null&&M.labor!=null;
+  if(have){
+    const pc=bench('primePct'),lb=bench('laborPct'),cg=bench('cogsPct'),om=bench('opMargin'),ms=bench('mos');
+    if(M.primePct<=pc.ok)add('S',{t:'Prime cost is inside the target',e:'Prime cost is '+pct(M.primePct)+' of sales (target up to '+pct(pc.ok,0)+').',tag:'Data',w:3});
+    else{
+      if(M.laborPct<=lb.ok)add('S',{t:'Labor cost is within range',e:'Labor is '+pct(M.laborPct)+' of sales (target up to '+pct(lb.ok,0)+').',tag:'Data',w:2});
+      if(M.cogsPct<=cg.ok)add('S',{t:'Ingredient cost is within range',e:'COGS is '+pct(M.cogsPct)+' of sales (target up to '+pct(cg.ok,0)+').',tag:'Data',w:2});
+    }
+    if(D.be&&D.be.ok&&D.be.mos>=ms.ok)add('S',{t:'Comfortable cushion over break-even',e:'Sales are '+pct(D.be.mos,0)+' above operating break-even.',tag:'Data',w:3});
+    if(M.opMargin>=om.ok)add('S',{t:'Operating margin is in the range operators report',e:pct(M.opMargin)+' before owner pay (one Philippine operator targets 15–25%).',tag:'Data',w:3});
+    if(M.ownerKnown&&M.trueNet>0)add('S',{t:'Profitable after owner pay and estimated tax',e:'True net of '+peso(M.trueNet)+' this period.',tag:'Data',w:3});
+  }
+  if(menu&&menu.ok){const st=menu.by('Star');if(st.length&&menu.cmShare('Star')>=.4)add('S',{t:'A few star items carry the menu',e:st.map(r=>r.name).slice(0,3).join(', ')+' bring '+pct(menu.cmShare('Star'),0)+' of contribution.',tag:'Data',w:2})}
+  if(ps&&ps.voidRate!=null&&ps.voidRate<=bench('voidRate').ok&&ps.n>=30)add('S',{t:'Order entry is clean',e:'Voids and refunds are '+pct(ps.voidRate)+' of sales rung up.',tag:'Data',w:1});
+  const wIds=['labor','cogs','avt','prime','rent','mos','margin','truenet','runway','plow','voids','disc','owner'];
+  D.findings.filter(f=>wIds.includes(f.id)).forEach(f=>add('W',{t:f.title,e:f.evidence,act:f.action?f.action.text:'',tag:'Data',w:f.sev==='high'?3:f.sev==='watch'?2:1}));
+  const oT={puzzles:['Promote under-ordered high-margin items',3],quiet:['Lift or restructure the quiet hours',2],weakday:['Fix the slow weekdays',2],tax:['Lower the tax bill with a different regime',2],peak:['Staff and prep to the demand peaks',1],dogs:['Simplify the menu',1]};
+  D.findings.filter(f=>oT[f.id]).forEach(f=>add('O',{t:oT[f.id][0],e:f.evidence,act:f.action?f.action.text:'',tag:'Data',w:oT[f.id][1]+(f.impact>0?1:0)}));
+  add('O',{t:'Industry-wide price rises make a measured increase easier to carry',e:REF.market.value+'. Inference: guests are likely to expect increases.',act:'Use the price and cost-shock report to set a measured rise.',tag:'Reference',w:2});
+  if(have){
+    const c=shockCalc(b,p,D,{cat:{Coffee:String(REF.market.coffeePreset)},all:String(REF.market.coffeePreset),wage:''});
+    add('T',{t:'Coffee costs are rising',e:REF.market.value+'. '+(c.hasItems?'A '+REF.market.coffeePreset+'% rise in coffee costs would add about '+peso(c.dCogs)+' a month.':'A '+REF.market.coffeePreset+'% rise across all ingredients would add about '+peso(c.dCogs)+' a month (assumed; add item costs for a sharper figure).'),act:'Run the price and cost-shock report and decide the repricing step.',tag:'Reference',w:3});
+    if(M.taxCmp&&M.taxCmp.over)add('T',{t:'Sales are above the VAT threshold',e:'Annualized sales of '+peso(M.sales*12)+' exceed ₱3,000,000, so VAT registration may apply.',act:'Confirm VAT status with your accountant.',tag:'Data',w:2});
+  }
+  add('T',{t:'Minimum wage is rising',e:'Region IX rates are ₱'+REF.wages.small+' (1–9 workers) and ₱'+REF.wages.large+' (10 or more) a day since '+REF.wages.effective+'.'+(M.labor!=null?' A 5% rise in staff cost would add about '+peso(M.labor*.05)+' a month.':''),act:'Watch for the next wage order and test it in the price and cost-shock report.',tag:'Reference',w:2});
+  add('T',{t:'Rent, utilities and raw materials are squeezing small Philippine cafes',e:'Reported in 2026: a Manila cafe cut operating days and raised prices, and a milk tea franchise closed after seven years.',act:'Track rent, utilities and COGS as a share of sales every month.',tag:'Reference',w:1});
+  const own=b.swot||{};
+  for(const q of Object.keys(Q)){
+    const mine=(own[q]||[]).slice(0,4).map(t=>({t,e:'Stated by you.',tag:'Owner',w:99}));
+    Q[q]=mine.concat(Q[q].sort((a,c)=>c.w-a.w)).slice(0,6);
+  }
+  return Q;
+}
+const tagChip=t=>chip(t,t==='Data'?'good':t==='Owner'?'':'watch');
+function swotOut(b,p,D){
+  const Q=swotItems(b,p,D);
+  const box=q=>'<div class="panel"><h2>'+SWQ[q]+'</h2>'+(Q[q].length?'<ul class="swot">'+Q[q].map(i=>'<li><b>'+esc(i.t)+'</b> '+tagChip(i.tag)+'<div>'+esc(i.e)+'</div>'+(i.act?'<div class="muted">Act: '+esc(i.act)+'</div>':'')+'</li>').join('')+'</ul>':'<p class="muted">Nothing yet.</p>')+'</div>';
+  const first=q=>Q[q][0]?Q[q][0].t:null;
+  const bits=[];if(first('S'))bits.push('Strongest asset: '+first('S').toLowerCase());if(first('W'))bits.push('biggest weakness: '+first('W').toLowerCase());if(first('T'))bits.push('main threat: '+first('T').toLowerCase());
+  return(bits.length?'<div class="verdict">'+esc(bits.join('; ')+'.')+'</div>':'')+'<div class="grid g2">'+['S','W','O','T'].map(box).join('')+'</div>'+
+    '<p class="help">Tags: Data comes from this period\'s figures and the benchmark thresholds; Reference comes from the shared reference with its source; Owner is what you typed. Each box shows at most six items.</p>';
+}
+REPORTS.swot=(b,p,D)=>{
+  const own=b.swot||{};
+  return'<div class="panel no-print"><h2>Your own notes</h2><p class="help">Add what the figures cannot show: location, staff, reputation, local events. They appear first and are tagged as yours. One per line, up to four per box.</p><div class="grid g2">'+
+    ['S','W','O','T'].map(q=>'<div class="field"><label for="sw-'+q+'">'+SWQ[q]+'</label><textarea id="sw-'+q+'" data-swot="'+q+'" rows="3">'+esc((own[q]||[]).join('\n'))+'</textarea></div>').join('')+'</div></div><div id="swot-out">'+swotOut(b,p,D)+'</div>';
+};
+
+/* ---- full mini-study ---- */
+function changeNotes(M,PM){
+  if(!PM)return[];
+  const out=[];
+  const rel=(label,c,pr,f)=>{f=f||peso;if(c==null||pr==null||pr===0)return;const d=c/pr-1;if(Math.abs(d)>=.05)out.push(label+' '+(d>0?'up ':'down ')+pct(Math.abs(d),0)+' ('+f(pr)+' to '+f(c)+')')};
+  const pts=(label,c,pr)=>{if(c==null||pr==null)return;const d=c-pr;if(Math.abs(d)>=.01)out.push(label+' '+(d>0?'up ':'down ')+fix(Math.abs(d)*100)+' points ('+pct(pr)+' to '+pct(c)+')')};
+  rel('Sales per day',M.salesPerDay,PM.salesPerDay);rel('Average check',M.avgCheck,PM.avgCheck);
+  if(M.guestsPerDay!=null&&PM.guestsPerDay)rel('Guests per day',M.guestsPerDay,PM.guestsPerDay,v=>fix(v));
+  pts('COGS share of sales',M.cogsPct,PM.cogsPct);pts('Labor share of sales',M.laborPct,PM.laborPct);pts('Operating margin',M.opMargin,PM.opMargin);
+  return out;
+}
+function stressRows(b,p,D){
+  const M=D.M,vm=M.sales-M.cogs-(b.settings.laborFixed===false?M.labor:0);
+  const cs=shockCalc(b,p,D,{cat:{Coffee:'20'},all:'20',wage:''});
+  const R=[['Sales volume down 10%',M.opProfit-.1*vm],[cs.hasItems?'Coffee costs up 20%':'All ingredient costs up 20%',M.opProfit-cs.dCogs],['Staff cost up 5%',M.opProfit-M.labor*.05],['Rent and utilities up 10%',M.opProfit-(z(M.rent)+z(M.util))*.1]];
+  R.push(['All four together (approximate)',R.reduce((a,r)=>a+(r[1]-M.opProfit),M.opProfit)]);
+  return R;
+}
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const rowTH=(a,v)=>'<tr><th scope="row">'+esc(a)+'</th><td>'+esc(v)+'</td></tr>';
+REPORTS.study=(b,p,D)=>{
+  const M=D.M,pv=prevPeriod(b,p),PM=pv?metrics(b,pv):null,ps=posStats(p),menu=D.menu;
+  const top=D.findings.filter(f=>f.sev!=='info').sort((a,c)=>SEV[a.sev]-SEV[c.sev]||(c.impact||0)-(a.impact||0)).slice(0,3);
+  const acts=D.actions.slice(0,3);
+  const summary='<div class="verdict">'+esc(snapVerdict(M))+'</div><div class="grid g2"><div><h3>Main findings</h3>'+
+    (top.length?'<ol>'+top.map(f=>'<li><span class="sev '+f.sev+'"></span><b>'+esc(f.title)+'</b>. '+esc(f.evidence)+'</li>').join('')+'</ol>':'<p class="muted">Nothing is flagged against the current thresholds.</p>')+'</div><div><h3>First actions</h3>'+
+    (acts.length?'<ol>'+acts.map(f=>'<li>'+esc(f.action.text)+(f.impact!=null?' <span class="muted">(up to '+peso(f.impact)+' a month)</span>':'')+'</li>').join('')+'</ol>':'<p class="muted">No actions triggered.</p>')+'</div></div>';
+  const typeName=({cafe:'Cafe',icecream:'Ice cream shop',popup:'Pop-up or event',other:'Other'})[b.type]||b.type;
+  const it=itemsOf(p),withUnits=it.filter(i=>i.price>0&&i.units>0),costed=withUnits.filter(i=>i.cost!=null);
+  const scope='<div class="scroll"><table class="tbl"><tbody>'+rowTH('Business',b.name+' ('+typeName+')')+rowTH('Period',periodLabel(p)+(M.days?', '+fix(M.days,0)+' operating days':''))+rowTH('Data level',D.T.label+'; confidence '+D.conf)+
+    rowTH('POS data',ps?ps.n+' orders, '+Object.keys(ps.P.days).length+' days with sales, '+ps.P.files.length+' import(s)':'None imported; figures were typed in')+
+    rowTH('Menu data',withUnits.length+' items with price and units sold; '+costed.length+' with recipe cost')+rowTH('Inventory counts',M.invKnown?'Opening and closing stock entered':'Not entered, so COGS equals purchases')+'</tbody></table></div>';
+  const ch=changeNotes(M,PM);
+  const changes=PM?(ch.length?'<ul>'+ch.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ul>':'<p class="muted">No measure moved by 5% or 1 point against the previous period ('+esc(periodLabel(pv))+').</p>'):'<p class="muted">This is the first period on record. Trends appear once there is a second period.</p>';
+  let menuDemand='';
+  if(menu&&menu.ok){const nm=c=>menu.by(c).map(r=>r.name).slice(0,4).join(', ')||'none';
+    menuDemand+='<p><b>Menu:</b> '+plural(menu.by('Star').length,'star')+' ('+esc(nm('Star'))+'), '+plural(menu.by('Plowhorse').length,'plowhorse')+' ('+esc(nm('Plowhorse'))+'), '+plural(menu.by('Puzzle').length,'puzzle')+' ('+esc(nm('Puzzle'))+'), '+plural(menu.by('Dog').length,'dog')+' ('+esc(nm('Dog'))+'). Stars carry '+pct(menu.cmShare('Star'),0)+' of contribution.</p>'}
+  if(ps){const bits=[];if(ps.top3.length&&ps.totH>0)bits.push('busiest hours '+ps.top3.map(x=>hourLabel(x.h)).join(', ')+' ('+pct(ps.top3Share,0)+' of sales)');
+    const v=ps.dow.filter(x=>x.n>=2&&x.avgS!=null);if(v.length>=3){const best=[...v].sort((a,c)=>c.avgS-a.avgS),mean=v.reduce((a,x)=>a+x.avgS,0)/v.length;bits.push('strongest weekday '+DOWN[best[0].k]+', slowest '+DOWN[best[best.length-1].k]+' ('+pct(best[best.length-1].avgS/mean-1,0)+' against average)')}
+    const pt=ps.pay.reduce((a,x)=>a+x.v,0);if(pt>0)bits.push('cashless payments '+pct(ps.pay.filter(x=>x.name!=='Cash').reduce((a,x)=>a+x.v,0)/pt,0));
+    bits.push('discounts '+pct(ps.discRate)+', voids and refunds '+pct(ps.voidRate));
+    menuDemand+='<p><b>Demand:</b> '+esc(bits.join('; '))+'.</p>'}
+  if(!menuDemand)menuDemand='<p class="muted">Import POS data and add recipe costs to unlock this section.</p>';
+  let resil='';
+  if(D.be&&D.be.ok)resil+='<p>Operating break-even is <b>'+fix(D.be.beGday)+'</b> guests per day ('+peso(D.be.beS)+' a month); including owner pay it is <b>'+fix(D.beO.beGday)+'</b>. You average '+fix(M.guestsPerDay)+', a margin of safety of '+pct(D.be.mos,0)+'.</p>';
+  else resil+='<p class="muted">Break-even needs guest counts and operating days.</p>';
+  resil+='<div class="scroll"><table class="tbl"><thead><tr><th>Stress test</th><th class="r">Operating profit</th><th class="r">After owner pay</th><th class="r">Against now</th></tr></thead><tbody><tr><td>Now</td><td class="r">'+peso(M.opProfit)+'</td><td class="r">'+peso(M.opProfit-M.owner)+'</td><td class="r">—</td></tr>'+
+    stressRows(b,p,D).map(r=>'<tr><td>'+esc(r[0])+'</td><td class="r">'+peso(r[1])+'</td><td class="r">'+peso(r[1]-M.owner)+'</td><td class="r">'+peso(r[1]-M.opProfit)+'</td></tr>').join('')+'</tbody></table></div><p class="help">Staff cost and rent are treated as fixed unless you changed that on the break-even report. Combined figure adds the four changes without interaction.</p>';
+  let tax='';
+  if(M.taxCmp){const T=M.taxCmp,cur=T.rows.find(r=>r.key===M.taxRegime)||T.rows[0];
+    tax='<p>'+(T.over?'Annualized sales exceed ₱3,000,000, so VAT may apply and this is indicative only.':'Lowest on these figures: <b>'+esc(T.best.label)+'</b> at '+peso(T.best.tax)+' a year; your current choice ('+esc(cur.label)+') is '+peso(cur.tax)+'.')+'</p><p class="help">Annualized from one month. See the tax regime report for details and confirm with your accountant.</p>'}
+  const F=porterCalc(b,p,D),rated=F.filter(f=>f.rating),Q=swotItems(b,p,D),cls={Low:'good',Moderate:'watch',High:'bad'};
+  const mini=q=>'<div><h3>'+SWQ[q]+'</h3>'+(Q[q].length?'<ul class="swot">'+Q[q].slice(0,3).map(i=>'<li>'+esc(i.t)+' '+tagChip(i.tag)+'</li>').join('')+'</ul>':'<p class="muted">Nothing yet.</p>')+'</div>';
+  const strategy='<div class="grid g2">'+['S','W','O','T'].map(mini).join('')+'</div>'+
+    (rated.length?'<div class="scroll"><table class="tbl" style="margin-top:8px"><thead><tr><th>Five Forces</th><th>Pressure</th><th class="r">Score</th></tr></thead><tbody>'+rated.map(f=>'<tr><td>'+esc(f.name)+'</td><td>'+chip(f.rating,cls[f.rating])+'</td><td class="r">'+fix(f.avg)+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">Answer the market questions in the Porter\'s Five Forces report to add a force-by-force read.</p>');
+  const plan=D.actions.slice().sort((a,c)=>a.action.days-c.action.days||(c.impact||0)-(a.impact||0)).slice(0,8);
+  const planHtml=plan.length?'<div class="scroll"><table class="tbl"><thead><tr><th>Within</th><th>Action</th><th>Check by</th><th class="r">Up to ₱ per month</th></tr></thead><tbody>'+plan.map(f=>'<tr><td>'+f.action.days+' days</td><td>'+esc(f.action.text)+'</td><td>'+esc(f.action.verify)+'</td><td class="r">'+(f.impact!=null?peso(f.impact):'—')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">No actions triggered.</p>';
+  const need=[];
+  if(M.guests==null)need.push('Guest counts, for average check and break-even guests.');
+  if(!M.invKnown)need.push('Opening and closing stock values, to measure stock leakage.');
+  const noCost=it.filter(i=>i.price>0&&i.units>0&&i.cost==null).length;if(noCost)need.push('Recipe costs for '+noCost+' menu item(s).');
+  if(!M.ownerKnown)need.push('Owner pay, to show true profit.');
+  if(!ps)need.push('A POS export with timestamps, for demand by hour and weekday (POS import tab).');
+  if(!PM)need.push('A second period, so trends can be shown.');
+  if(F.reduce((a,f)=>a+f.owner,0)<5)need.push('Local market answers in the Porter\'s Five Forces report.');
+  const needHtml=need.length?'<ul>'+need.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul>':'<p class="muted">Nothing critical is missing.</p>';
+  return summary+'<h2>Scope and data</h2>'+scope+(PM?'<h2>What changed since '+esc(periodLabel(pv))+'</h2>'+changes:'')+
+    '<h2>Performance against benchmarks</h2>'+snapKpis(M,PM||{},D)+'<h2>Where the money goes</h2>'+snapWalk(M,D)+
+    '<h2>Diagnosis</h2>'+findingsTable(D,'snapshot',6)+'<h2>Menu and demand</h2>'+menuDemand+'<h2>Break-even and stress test</h2>'+resil+(tax?'<h2>Tax regime</h2>'+tax:'')+
+    '<h2>Strategy: SWOT and Five Forces</h2>'+strategy+'<h2>Action plan</h2>'+planHtml+'<h2>Data to collect next</h2>'+needHtml;
+};
+
 function act(a,t){
   const b=curBiz(),p=b?curPeriod(b):null;
   switch(a){
     case'tab':S.ui.tab=t.dataset.v;S.ui.report=null;render();window.scrollTo(0,0);break;
     case'openReport':S.ui.report=t.dataset.id;render();window.scrollTo(0,0);break;
     case'back':S.ui.report=null;render();break;
+    case'goImport':S.ui.tab='import';S.ui.report=null;render();window.scrollTo(0,0);break;
+    case'pickPos':$('#file-pos').click();break;
+    case'posTemplate':download('pos-export-template.csv','\uFEFForder_id,datetime,device,cashier,channel,item,category,qty,unit_price,discount,line_total,payment,status\r\n');break;
+    case'posCancel':S.ui.imp=null;render();break;
+    case'posImport':{const I=S.ui.imp;if(!I)break;const cfg=impCfg(I),res=interpret(I.files,cfg),out=runImport(b,res,cfg,true);
+      if(!out.orders&&!out.itemsOnly){toast('Nothing new to import');break}
+      saveBiz(b);S.ui.imp=null;render();
+      toast('Imported '+(out.orders?out.orders+' orders':out.itemsOnly+' items')+(out.dups?' ('+out.dups+' already imported skipped)':'')+(out.newItems?'. Add recipe costs for '+out.newItems+' new menu item(s)':''));break}
+    case'posClear':modal('Remove POS data?','<p>This removes the imported orders, hourly data and item sales for '+esc(periodLabel(p))+'. Figures already copied to the Data tab stay; edit them there if needed.</p>',()=>{delete p.pos;delete p.fromPos;saveBiz(b);render()},'Remove');break;
     case'goData':S.ui.tab='data';S.ui.report=null;render();window.scrollTo(0,0);break;
     case'print':window.print();break;
     case'mclose':closeModal();break;
@@ -842,12 +1604,13 @@ function sanitizeBiz(x){
     const fields={};for(const [k,v] of Object.entries(q.fields||{}))if(FLABEL[k])fields[k]=String(v==null?'':v);
     const items=(Array.isArray(q.items)?q.items:[]).map(i=>({id:SAFE_ID.test(String(i&&i.id))?i.id:'i'+uid(),name:String((i&&i.name)||'').slice(0,120),cat:CATS.includes(i&&i.cat)?i.cat:'Other',price:String((i&&i.price)==null?'':i.price),cost:String((i&&i.cost)==null?'':i.cost),units:String((i&&i.units)==null?'':i.units)}));
     periods[q.id]={id:q.id,month:q.month,label:String(q.label||'').slice(0,80),fields,items,assumed:(q.assumed&&typeof q.assumed==='object')?q.assumed:{},createdAt:Number(q.createdAt)||Date.now()};
+    const sp=sanitizePos(q.pos);if(sp){periods[q.id].pos=sp;periods[q.id].fromPos=sanitizeFlags(q.fromPos)}
   }
   const ids=Object.keys(periods);if(!ids.length)return null;
   const st=x.settings||{};
   return{id:x.id,name:String(x.name||'Business').slice(0,80),type:['cafe','icecream','popup','other'].includes(x.type)?x.type:'cafe',parentId:SAFE_ID.test(String(x.parentId))?x.parentId:null,createdAt:Number(x.createdAt)||Date.now(),
     activePeriod:periods[x.activePeriod]?x.activePeriod:ids[0],periods,
-    settings:{taxRegime:['8pct','grad_item','grad_osd','unsure'].includes(st.taxRegime)?st.taxRegime:'8pct',mixedIncome:!!st.mixedIncome,laborFixed:st.laborFixed!==false}};
+    settings:{taxRegime:['8pct','grad_item','grad_osd','unsure'].includes(st.taxRegime)?st.taxRegime:'8pct',mixedIncome:!!st.mixedIncome,laborFixed:st.laborFixed!==false},market:sanitizeMarket(x.market),swot:sanitizeSwot(x.swot)};
 }
 function restoreData(text){
   let d;try{d=JSON.parse(text)}catch(e){toast('That file is not a Cafe Analyst backup');return}
@@ -859,8 +1622,15 @@ function restoreData(text){
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(t){e.preventDefault();act(t.dataset.act,t)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.modalOk)closeModal();if(e.key==='Enter'&&S.modalOk&&e.target.matches('#modal-root input[type=text]')){e.preventDefault();act('mok')}});
+document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.closest('[data-drop]');if(z){e.preventDefault();z.classList.add('over')}});
+document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('[data-drop]');if(z)z.classList.remove('over')});
+document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('[data-drop]');if(!z)return;e.preventDefault();z.classList.remove('over');if(e.dataTransfer&&e.dataTransfer.files.length)ingestFiles([...e.dataTransfer.files])});
 document.addEventListener('change',e=>{
   const t=e.target,b=curBiz();
+  if(t.dataset.mkt){const p0=curPeriod(b);b.market=b.market||{};b.market[t.dataset.mkt]=t.value;saveSoon();const o=$('#porter-out');if(o)o.innerHTML=porterOut(b,p0,analyze(b,p0));return}
+  if(t.id==='file-pos'){const fl=[...t.files];t.value='';if(fl.length)ingestFiles(fl);return}
+  if(t.dataset.imp&&S.ui.imp){const I=S.ui.imp;if(t.dataset.imp==='map')I.map[t.dataset.f]=t.value;else I[t.dataset.k]=t.type==='checkbox'?t.checked:t.value;
+    const w=$('#imp-wizard');if(w)w.innerHTML=impWizard(b,curPeriod(b));return}
   if(t.dataset.sel==='biz'){S.index.active=t.value;saveIndex();S.ui.report=null;render();return}
   if(t.dataset.sel==='period'){b.activePeriod=t.value;saveBiz(b);S.ui.report=null;render();return}
   if(t.dataset.set){const k=t.dataset.set;
@@ -875,11 +1645,13 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{
   const t=e.target,b=curBiz();if(!b)return;const p=curPeriod(b);
-  if(t.dataset.field){const k=t.dataset.field;p.fields[k]=t.value;if(p.assumed&&p.assumed[k]){delete p.assumed[k];const a=$('#as-'+k);if(a)a.remove()}saveSoon();const r=$('#ready');if(r)r.innerHTML=readyHtml(b,p);return}
+  if(t.dataset.field){const k=t.dataset.field;p.fields[k]=t.value;if(p.assumed&&p.assumed[k]){delete p.assumed[k];const a=$('#as-'+k);if(a)a.remove()}if(p.fromPos&&p.fromPos[k]){delete p.fromPos[k];const f=$('#fp-'+k);if(f)f.remove()}saveSoon();const r=$('#ready');if(r)r.innerHTML=readyHtml(b,p);return}
   if(t.dataset.item&&t.dataset.item!=='cat'){p.items[+t.dataset.i][t.dataset.item]=t.value;saveSoon();const m=$('#menu-totals');if(m)m.textContent=menuTotals(p);return}
   if(t.dataset.scn){S.ui.scn[t.dataset.scn]=t.value;const o=$('#scn-out');if(o)o.innerHTML=scenarioOut(b,p,analyze(b,p));return}
   if(t.dataset.shock){if(t.dataset.shock==='cat'){S.ui.shock.cat[t.dataset.cat]=t.value}else S.ui.shock[t.dataset.shock]=t.value;const o=$('#shock-out');if(o)o.innerHTML=shockOut(b,p,analyze(b,p));return}
   if(t.dataset.taxover){S.ui.taxOver[t.dataset.taxover]=t.value;const o=$('#tax-out');if(o)o.innerHTML=taxOut(b,p,analyze(b,p));return}
+  if(t.dataset.swot){b.swot=b.swot||{};b.swot[t.dataset.swot]=t.value.split('\n').map(x=>x.trim().slice(0,120)).filter(Boolean).slice(0,4);saveSoon();const o=$('#swot-out');if(o)o.innerHTML=swotOut(b,p,analyze(b,p));return}
+  if(t.dataset.mkt){b.market=b.market||{};b.market[t.dataset.mkt]=t.value;saveSoon();const o=$('#porter-out');if(o)o.innerHTML=porterOut(b,p,analyze(b,p));return}
   if(t.dataset.bench){const k=t.dataset.bench,v=num(t.value);if(v==null)return;S.bench[k]=S.bench[k]||{};S.bench[k][t.dataset.which]=v/100;store.set('ca:bench',S.bench)}
 });
 
@@ -890,7 +1662,7 @@ function askPersist(){
   navigator.storage.persisted().then(v=>v?true:navigator.storage.persist()).then(v=>{PERSIST=!!v;const el=$('#persist-note');if(el)el.textContent=persistNote()}).catch(()=>{});
 }
 /* ---------- init ---------- */
-load();render();askPersist();
+load();render();askPersist();loadShared();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
 </body>
