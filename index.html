@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b4a7d">
+<meta name="description" content="Offline analysis, diagnosis and next actions for small cafes.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cafe Analyst">
+<title>Cafe Analyst</title>
+<style>
+:root{
+  --bg:#f6f7f5;--surface:#fff;--ink:#1c2321;--muted:#5b6661;--line:#dce1de;--soft:#eef1ef;
+  --accent:#2b4a7d;--accent-ink:#fff;
+  --good:#23744a;--watch:#9a6300;--bad:#b3322b;
+  --good-bg:#e4f2ea;--watch-bg:#faf0d9;--bad-bg:#f8e4e2;
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#121615;--surface:#1b2120;--ink:#e9eeec;--muted:#9aa6a1;--line:#2f3836;--soft:#232a28;
+    --accent:#8fb0e6;--accent-ink:#0f1a2e;--good:#6fcf97;--watch:#e8b04a;--bad:#f0877f;
+    --good-bg:#1c3326;--watch-bg:#392d12;--bad-bg:#3a1f1d}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;
+  padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{line-height:1.25;margin:0 0 .5rem;font-weight:650}
+h1{font-size:1.4rem}h2{font-size:1.1rem}h3{font-size:.98rem;color:var(--muted);font-weight:600}
+p{margin:.4rem 0 .8rem}
+.muted{color:var(--muted)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+header.top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 0 0}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-bottom:8px}
+.brand{font-weight:700;font-size:1.05rem;margin-right:auto}
+.bar select{width:auto;max-width:46vw}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 12px;min-height:44px;color:var(--muted);font-weight:600;white-space:nowrap}
+nav.tabs button[aria-current=page]{color:var(--ink);border-bottom-color:var(--accent)}
+main{padding:20px 0 60px}
+select,input[type=text],input[type=month],textarea{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);width:100%;font:inherit}
+input[type=checkbox]{width:20px;height:20px;vertical-align:-4px;margin-right:6px}
+button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button.danger{color:var(--bad)}
+button.sm{min-height:36px;padding:4px 10px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+.panel.flat{border-style:dashed;background:transparent}
+.field{margin-bottom:14px}
+.field label{display:block;font-weight:600;margin-bottom:4px}
+.unit{color:var(--muted);font-weight:400;margin-left:4px}
+.help{font-size:.85rem;color:var(--muted);margin-top:3px}
+.badge{display:inline-block;font-size:.75rem;padding:1px 7px;border-radius:10px;background:var(--soft);color:var(--muted);margin-right:4px}
+.badge.assumed{background:var(--watch-bg);color:var(--watch)}
+.chip{display:inline-block;font-size:.8rem;font-weight:600;padding:2px 9px;border-radius:12px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.chip.good{background:var(--good-bg);color:var(--good)}
+.chip.watch{background:var(--watch-bg);color:var(--watch)}
+.chip.bad{background:var(--bad-bg);color:var(--bad)}
+.scroll{overflow-x:auto;margin:0 -2px;padding:0 2px}
+table.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
+.tbl th,.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tbl th{font-weight:600;color:var(--muted);font-size:.85rem;white-space:nowrap}
+.tbl .r{text-align:right;white-space:nowrap}
+.tbl tr.total td{font-weight:700;border-top:2px solid var(--ink)}
+.tbl td.bar{width:34%;min-width:120px}
+.tbl td.bar i{display:block;height:10px;border-radius:2px;background:var(--accent)}
+.tbl td.bar i.neg{background:var(--bad)}
+.tbl td.bar i.res{background:var(--good)}
+.tbl input,.tbl select{min-height:38px;padding:4px 8px}
+.tbl td.num input{text-align:right;min-width:78px}
+.tbl td.nm input{min-width:150px}
+.stat{padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.stat b{display:block;font-size:1.35rem;line-height:1.2}
+.stat span{font-size:.85rem;color:var(--muted)}
+.card{display:flex;flex-direction:column;gap:6px;padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.card p{margin:0;color:var(--muted);font-size:.9rem}
+.card .grow{flex:1}
+.card.soon{opacity:.6;border-style:dashed}
+.banner{padding:10px 14px;border-radius:8px;background:var(--watch-bg);color:var(--watch);margin:12px 0;font-size:.9rem}
+.verdict{font-size:1.02rem;padding:12px 14px;border-left:4px solid var(--accent);background:var(--soft);border-radius:0 6px 6px 0;margin:10px 0 16px}
+.rep-head{border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:12px}
+.rep-head h1{margin-bottom:2px}
+.rep h2{margin-top:22px;padding-top:4px}
+.sev{display:inline-block;width:.7rem;height:.7rem;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.sev.high{background:var(--bad)}.sev.watch{background:var(--watch)}.sev.info{background:var(--muted)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px;z-index:20;overflow:auto}
+.mdl{background:var(--surface);border-radius:10px;max-width:480px;width:100%;padding:18px}
+.mf{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:30;max-width:90vw}
+svg text{font-family:inherit}
+.print-only{display:none}
+@media (max-width:560px){.tbl th,.tbl td{padding:6px 6px}.bar select{max-width:100%;flex:1}}
+@media print{
+  :root{--bg:#fff;--surface:#fff;--ink:#000;--muted:#444;--line:#bbb;--soft:#f0f0f0;--accent:#1d3557;--good:#14653b;--watch:#7a4d00;--bad:#9b1c14;--good-bg:#e8f4ed;--watch-bg:#fbf1d8;--bad-bg:#f8e4e2}
+  body{background:#fff;font-size:11pt}
+  header.top,.no-print,.toast{display:none!important}
+  main{padding:0}.wrap{max-width:none;padding:0}
+  .panel{border-color:#ccc;break-inside:avoid}
+  .print-only{display:block}
+  .tbl tr{break-inside:avoid}
+  .rep h2{break-after:avoid}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal-root"></div>
+<script>
+'use strict';
+/* =========================================================
+   Cafe Analyst — offline, single-file. Data stays in this browser.
+   Layers: reference (shared, read-only) · business workspaces (private)
+   · deterministic engine · report builders.
+   ========================================================= */
+
+/* ---------- utilities ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{if(v===''||v==null)return null;const n=Number(String(v).replace(/[₱,\s%]/g,''));return Number.isFinite(n)?n:null};
+const z=v=>v==null?0:v;
+const peso=n=>n==null||!Number.isFinite(n)?'—':(n<0?'−':'')+'₱'+Math.abs(Math.round(n)).toLocaleString('en-PH');
+const pct=(n,d=1)=>n==null||!Number.isFinite(n)?'—':(n<0?'−':'')+Math.abs(n*100).toFixed(d)+'%';
+const fix=(n,d=1)=>n==null||!Number.isFinite(n)?'—':n.toLocaleString('en-PH',{maximumFractionDigits:d,minimumFractionDigits:d});
+const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-3);
+const APP_VERSION='1.1.0';
+const pad2=n=>String(n).padStart(2,'0');
+const localDate=(d=new Date())=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const thisMonth=()=>localDate().slice(0,7);
+const daysIn=m=>{const [y,mo]=m.split('-').map(Number);return new Date(y,mo,0).getDate()};
+const monthName=m=>{const [y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('en-PH',{month:'long',year:'numeric'})};
+const nextMonth=m=>{let [y,mo]=m.split('-').map(Number);mo++;if(mo>12){mo=1;y++}return y+'-'+String(mo).padStart(2,'0')};
+const roundUp5=x=>Math.ceil(x/5-1e-9)*5;
+
+/* ---------- storage (localStorage, in-memory fallback) ---------- */
+const store={
+  mem:{},ok:false,
+  init(){try{localStorage.setItem('__t','1');localStorage.removeItem('__t');this.ok=true}catch(e){this.ok=false}},
+  get(k){try{if(this.ok){const v=localStorage.getItem(k);if(v!=null)return JSON.parse(v)}}catch(e){}return this.mem[k]==null?null:JSON.parse(JSON.stringify(this.mem[k]))},
+  set(k,v){this.mem[k]=JSON.parse(JSON.stringify(v));try{if(this.ok)localStorage.setItem(k,JSON.stringify(v))}catch(e){this.ok=false}},
+  del(k){delete this.mem[k];try{if(this.ok)localStorage.removeItem(k)}catch(e){}}
+};
+store.init();
+
+/* ---------- shared reference (generic, read-only, no business identity) ---------- */
+const REF={
+  asOf:'2026-11-29',
+  benchmarks:{
+    primePct:{label:'Prime cost (COGS + labor), % of sales',dir:'lower',ok:.60,warn:.65,range:'55–65%; 60% or less is a common target',src:'Toast, ChowNow and 7shifts restaurant guides',region:'US',note:'"Watch" limit is the top of the typical range.'},
+    cogsPct:{label:'COGS, % of sales',dir:'lower',ok:.35,warn:.40,range:'28–35% (average restaurant food cost)',src:'ClicData restaurant KPI guide',region:'US',note:'Drink-heavy cafes can sit lower. "Watch" limit is an app default.'},
+    laborPct:{label:'Labor, % of sales',dir:'lower',ok:.35,warn:.40,range:'25–40% depending on source',src:'joe coffee (25–30%); Talk About Coffee (30–40%)',region:'US',note:'Sources disagree. "Watch" limit is an app default.'},
+    rentPct:{label:'Rent, % of sales',dir:'lower',ok:.15,warn:.20,range:'under 15% of takings',src:'Cafely cafe profitability guide',region:'UK',note:'Conservative first-year planning figure in another guide: under 8%. "Watch" limit is an app default.'},
+    opMargin:{label:'Operating margin before owner pay',dir:'higher',ok:.15,warn:.05,range:'15–25% (PH operator); about 5% typical restaurant pre-tax',src:'Chapter Coffee operator (Philippines); National Restaurant Association via QuickBooks',region:'PH / US',note:'The PH figure is one operator\'s rule of thumb, not a survey.'},
+    mos:{label:'Margin of safety (sales above break-even)',dir:'higher',ok:.20,warn:.10,range:'App default',src:'App default, not from a source',region:'n/a',note:'Tunable. Below 10% means a small dip in sales erases profit.'},
+    avtVar:{label:'Actual minus theoretical COGS, points of sales',dir:'lower',ok:.02,warn:.04,range:'App default (guide example: 1 vs 3 points)',src:'App default; method from Toast actual-vs-theoretical guide',region:'n/a',note:'Needs inventory counts and recipe costs.'}
+  },
+  tax:{
+    asOf:'2026-11',expires:'2027-06-30',vat:3000000,exempt:250000,rate8:.08,pt:.03,osd:.40,
+    brackets:[[250000,0],[400000,.15],[800000,.20],[2000000,.25],[8000000,.30],[Infinity,.35]],
+    src:'BIR rules as summarised by Xero PH, Wise PH, KPMG PH and Grant Thornton PH; graduated table per TRAIN (2023 onward)',
+    verify:'Confirm current rates and your eligibility with the BIR or an accountant before filing.'
+  },
+  wages:{label:'Minimum wage, Region IX (Zamboanga Peninsula)',small:451,large:464,effective:'2026-06-01',expires:'2027-06-01',src:'WageIndicator',note:'₱451/day for service/retail with 1–9 workers; ₱464/day for 10 or more. Check for the next wage order.'},
+  market:{label:'Retail coffee price outlook',value:'about +20% on average; increases expected from December 2026 through Q1 2027',coffeePreset:20,expires:'2027-03-31',src:'Philippine Coffee Board via Inquirer and Manila Times',note:'Small shops have less room to absorb increases than large chains.'}
+};
+const isStale=d=>d&&new Date()>new Date(d);
+function bench(k){const d=REF.benchmarks[k],o=S.bench[k]||{};return Object.assign({},d,{ok:o.ok!=null?o.ok:d.ok,warn:o.warn!=null?o.warn:d.warn})}
+function status(k,v){if(v==null||!Number.isFinite(v))return'na';const b=bench(k);
+  if(b.dir==='lower')return v<=b.ok?'good':v<=b.warn?'watch':'high';
+  return v>=b.ok?'good':v>=b.warn?'watch':'high'}
+
+/* ---------- data requirements registry: define a field once, reuse everywhere ---------- */
+const FIELDS=[
+  {k:'grossSales',label:'Gross sales',unit:'₱',group:'Sales and volume',src:'POS',help:'Total sales for the period before any tax. Use your POS daily or monthly report.'},
+  {k:'guests',label:'Guests (paid transactions)',unit:'count',group:'Sales and volume',src:'POS',help:'Number of paid transactions. Transactions are fine if you do not count heads.'},
+  {k:'operatingDays',label:'Operating days',unit:'days',group:'Sales and volume',src:'Owner',help:'Days you were open in this period.'},
+  {k:'purchases',label:'Purchases for resale',unit:'₱',group:'Costs',src:'Books',help:'Beans, milk, syrups, ice cream, food, cups and packaging bought in the period.'},
+  {k:'invBegin',label:'Opening stock value',unit:'₱',group:'Costs',src:'Count',help:'Peso value of stock at the start. With closing stock this gives actual COGS and shows stock leakage.'},
+  {k:'invEnd',label:'Closing stock value',unit:'₱',group:'Costs',src:'Count',help:'Peso value of stock at the end of the period.'},
+  {k:'labor',label:'Staff cost',unit:'₱',group:'Costs',src:'Books',help:'Wages, employer SSS/PhilHealth/Pag-IBIG, 13th-month accrual and service-charge payouts. Exclude your own pay.'},
+  {k:'rent',label:'Rent',unit:'₱',group:'Costs',src:'Books',help:'Monthly rent or the period equivalent.'},
+  {k:'utilities',label:'Utilities',unit:'₱',group:'Costs',src:'Books',help:'Electricity, water, internet, LPG.'},
+  {k:'otherOpex',label:'Other operating costs',unit:'₱',group:'Costs',src:'Books',help:'Marketing, supplies, repairs, delivery-app fees, subscriptions, permits and licences divided by 12.'},
+  {k:'depreciation',label:'Equipment depreciation',unit:'₱ per month',group:'Costs',src:'Owner',help:'Equipment cost divided by useful life in months (for example the espresso machine).'},
+  {k:'ownerPay',label:'Owner pay',unit:'₱',group:'Owner, loans and cash',src:'Owner',help:'What you would pay someone to do your job. Without it, profit is overstated.'},
+  {k:'loanPayment',label:'Loan or installment payments',unit:'₱ per month',group:'Owner, loans and cash',src:'Books',help:'Used for cash runway only.'},
+  {k:'cashOnHand',label:'Cash on hand',unit:'₱',group:'Owner, loans and cash',src:'Owner',help:'Cash and e-wallet balance available to the business.'}
+];
+const FLABEL=Object.fromEntries(FIELDS.map(f=>[f.k,f.label]));
+const CATS=['Coffee','Other drinks','Food','Ice cream','Other'];
+
+/* ---------- report modules ---------- */
+const MODS={
+  snapshot:{name:'Performance snapshot and prime cost',desc:'KPIs against benchmarks, profit walk, diagnosis and ranked actions.',req:['grossSales','purchases','labor'],opt:['guests','operatingDays','rent','utilities','otherOpex','depreciation','ownerPay','invBegin','invEnd']},
+  breakeven:{name:'Break-even analysis',desc:'Guests and sales needed per day, margin of safety and what-if scenarios.',req:['grossSales','guests','operatingDays','purchases','labor'],opt:['rent','utilities','otherOpex','depreciation','ownerPay']},
+  shock:{name:'Price and cost shock',desc:'What a bean, milk or wage increase does to profit and how much to reprice.',req:['grossSales','purchases','guests','labor'],opt:['rent','utilities','otherOpex']},
+  tax:{name:'Tax regime comparison',desc:'8% option against graduated rates plus percentage tax.',req:['grossSales'],opt:['purchases','labor','rent','utilities','otherOpex','depreciation']},
+  menu:{name:'Menu engineering',desc:'Stars, plowhorses, puzzles and dogs from item sales and recipe costs.',req:[],items:true},
+  swot:{name:'SWOT analysis',desc:'Evidence-tagged strengths, weaknesses, opportunities and threats.',soon:true},
+  porter:{name:'Porter\'s Five Forces',desc:'Rubric-scored industry forces for your local market.',soon:true},
+  study:{name:'Full mini-study',desc:'All modules assembled into one brief case study, with period-on-period trends.',soon:true}
+};
+const usedBy=k=>Object.entries(MODS).filter(([,m])=>!m.soon&&((m.req||[]).includes(k)||(m.opt||[]).includes(k))).map(([,m])=>m.name.split(' and ')[0]);
+
+/* ---------- model ---------- */
+const S={index:{active:null,ids:[]},biz:{},bench:{},ui:{tab:'reports',report:null,scn:{pr:'',gu:'',cs:'',fx:'',owner:false},shock:{cat:{},all:'',wage:''},taxOver:{gross:'',exp:''}},modalOk:null};
+function newPeriod(month,label){return{id:'p'+uid(),month,label:label||'',fields:{operatingDays:String(daysIn(month))},items:[],assumed:{operatingDays:true},createdAt:Date.now()}}
+function newBiz(name,type,parentId){const p=newPeriod(thisMonth());return{id:'b'+uid(),name,type,parentId:parentId||null,createdAt:Date.now(),activePeriod:p.id,periods:{[p.id]:p},settings:{taxRegime:'8pct',mixedIncome:false,laborFixed:true}}}
+const curBiz=()=>S.biz[S.index.active]||null;
+const sortedPeriods=b=>Object.values(b.periods).sort((a,c)=>a.month.localeCompare(c.month)||a.createdAt-c.createdAt);
+const curPeriod=b=>b.periods[b.activePeriod]||sortedPeriods(b).slice(-1)[0];
+function prevPeriod(b,p){const a=sortedPeriods(b),i=a.findIndex(x=>x.id===p.id);for(let j=i-1;j>=0;j--)if(num(a[j].fields.grossSales)!=null)return a[j];return null}
+const periodLabel=p=>(p.label?p.label+' (':'')+monthName(p.month)+(p.label?')':'');
+function load(){
+  const idx=store.get('ca:index');S.index=idx&&Array.isArray(idx.ids)?idx:{active:null,ids:[]};
+  S.biz={};S.index.ids=S.index.ids.filter(id=>{const b=store.get('ca:biz:'+id);if(b){S.biz[id]=b;return true}return false});
+  if(!S.biz[S.index.active])S.index.active=S.index.ids[0]||null;
+  S.bench=store.get('ca:bench')||{};
+}
+const saveBiz=b=>store.set('ca:biz:'+b.id,b);
+const saveIndex=()=>store.set('ca:index',S.index);
+let _t;const saveSoon=()=>{clearTimeout(_t);_t=setTimeout(()=>{const b=curBiz();if(b)saveBiz(b)},250)};
+const fv=(p,k)=>num(p.fields[k]);
+const itemsOf=p=>p.items.map(i=>({name:i.name,cat:i.cat,price:num(i.price),cost:num(i.cost),units:num(i.units)}));
+
+/* =========================================================
+   ENGINE (deterministic; takes one business + period only)
+   ========================================================= */
+function bracketTax(x){let t=0,lo=0;for(const [hi,r] of REF.tax.brackets){if(x>lo)t+=(Math.min(x,hi)-lo)*r;lo=hi;if(x<=hi)break}return t}
+function taxCompare(gross,exp,mixed){
+  const T=REF.tax,ex=mixed?0:T.exempt,over=gross>T.vat;
+  const rows=[
+    {key:'8pct',label:'8% on gross above ₱250,000',tax:Math.max(0,gross-ex)*T.rate8,avail:!over,note:'No expense deductions. Replaces income tax and percentage tax.'+(mixed?' Mixed income: the ₱250,000 reduction is not applied.':'')},
+    {key:'grad_item',label:'Graduated rates (itemized costs) + 3% percentage tax',tax:bracketTax(Math.max(0,gross-exp))+T.pt*gross,avail:!over,note:'Deducts operating costs but not owner pay. Needs full books.'},
+    {key:'grad_osd',label:'Graduated rates (40% standard deduction) + 3% percentage tax',tax:bracketTax(gross*(1-T.osd))+T.pt*gross,avail:!over,note:'No need to itemize costs.'}
+  ];
+  const ok=rows.filter(r=>r.avail),best=(ok.length?ok:rows).reduce((a,c)=>c.tax<a.tax?c:a);
+  return{gross,exp,over,rows,best};
+}
+function metrics(b,p){
+  const g=k=>fv(p,k),M={};
+  M.sales=g('grossSales');M.guests=g('guests');M.days=g('operatingDays');
+  const ib=g('invBegin'),ie=g('invEnd'),pu=g('purchases');
+  M.invKnown=ib!=null&&ie!=null;
+  M.cogs=pu==null?null:(M.invKnown?ib+pu-ie:pu);
+  M.labor=g('labor');M.rent=g('rent');M.util=g('utilities');M.other=g('otherOpex');
+  M.dep=z(g('depreciation'));M.owner=z(g('ownerPay'));M.loan=z(g('loanPayment'));M.cash=g('cashOnHand');
+  M.ownerKnown=g('ownerPay')!=null;
+  const s=M.sales,r=a=>(a!=null&&s>0)?a/s:null;
+  M.cogsPct=r(M.cogs);M.laborPct=r(M.labor);M.rentPct=r(M.rent);
+  M.prime=(M.cogs!=null&&M.labor!=null)?M.cogs+M.labor:null;M.primePct=r(M.prime);
+  M.avgCheck=(s!=null&&M.guests>0)?s/M.guests:null;
+  M.guestsPerDay=(M.guests!=null&&M.days>0)?M.guests/M.days:null;
+  M.salesPerDay=(s!=null&&M.days>0)?s/M.days:null;
+  M.opCosts=z(M.cogs)+z(M.labor)+z(M.rent)+z(M.util)+z(M.other)+M.dep;
+  M.opProfit=(s!=null&&M.cogs!=null&&M.labor!=null)?s-M.opCosts:null;
+  M.opMargin=r(M.opProfit);
+  M.taxCmp=s!=null?taxCompare(s*12,M.opCosts*12,!!b.settings.mixedIncome):null;
+  const reg=b.settings.taxRegime==='unsure'?'8pct':b.settings.taxRegime;
+  M.taxRegime=reg;
+  M.taxMonthly=M.taxCmp?(M.taxCmp.rows.find(x=>x.key===reg)||M.taxCmp.rows[0]).tax/12:null;
+  M.trueNet=M.opProfit!=null?M.opProfit-M.owner-z(M.taxMonthly):null;
+  M.cashFlow=M.opProfit!=null?M.opProfit+M.dep-M.loan-M.owner-z(M.taxMonthly):null;
+  M.runway=(M.cashFlow!=null&&M.cashFlow<0&&M.cash!=null)?M.cash/-M.cashFlow:null;
+  // menu-derived
+  const it=itemsOf(p).filter(i=>i.price>0);
+  M.menuSales=it.reduce((a,i)=>a+i.price*z(i.units),0);
+  const costed=it.filter(i=>i.cost!=null&&i.units>0);
+  M.theoCogs=costed.reduce((a,i)=>a+i.cost*i.units,0);
+  const soldItems=it.filter(i=>i.units>0);
+  M.costCover=soldItems.length?costed.length/soldItems.length:0;
+  M.menuCover=(s>0&&M.menuSales>0)?M.menuSales/s:null;
+  M.avtOk=M.invKnown&&M.theoCogs>0&&M.menuCover!=null&&M.menuCover>=.9&&M.menuCover<=1.1&&M.costCover>=.8&&M.cogs!=null;
+  M.avtVar=M.avtOk?(M.cogs-M.theoCogs)/s:null;
+  return M;
+}
+function breakeven(M,b,incOwner){
+  if(M.sales==null||!(M.guests>0)||M.cogs==null||M.labor==null)return null;
+  const lv=b.settings.laborFixed===false;
+  const vc=M.cogs/M.guests+(lv?M.labor/M.guests:0);
+  const fixedNoOwner=z(M.rent)+z(M.util)+z(M.other)+M.dep+(lv?0:M.labor);
+  const fixed=fixedNoOwner+(incOwner?M.owner:0);
+  const cm=M.avgCheck-vc;
+  if(cm<=0)return{ok:false,fixed,vc,cm,lv};
+  const beG=fixed/cm,beS=beG*M.avgCheck;
+  return{ok:true,lv,fixed,fixedNoOwner,vc,cm,cmr:cm/M.avgCheck,beG,beGday:M.days>0?beG/M.days:null,beS,mos:(M.sales-beS)/M.sales,
+    gapDay:M.guestsPerDay!=null&&M.days>0?M.guestsPerDay-beG/M.days:null,
+    needAvg:(fixed+vc*M.guests)/M.guests};
+}
+function scenario(M,b,o){
+  const lv=b.settings.laborFixed===false,pr=z(num(o.pr))/100,gu=z(num(o.gu))/100,cs=z(num(o.cs))/100,fx=z(num(o.fx))/100;
+  const avg=M.avgCheck*(1+pr),g=M.guests*(1+gu);
+  const vc=(M.cogs/M.guests)*(1+cs)+(lv?M.labor/M.guests:0);
+  const fixed=(z(M.rent)+z(M.util)+z(M.other)+M.dep+(lv?0:M.labor))*(1+fx);
+  const cm=avg-vc,profit=g*cm-fixed,after=profit-M.owner;
+  const beG=cm>0?fixed/cm:null,beGo=cm>0?(fixed+M.owner)/cm:null;
+  return{avg,g,cm,profit,after,beG,beGo,beGday:beG!=null&&M.days>0?beG/M.days:null,beGoday:beGo!=null&&M.days>0?beGo/M.days:null,gpd:M.days>0?g/M.days:null};
+}
+function menuEng(items){
+  const all=items.map(i=>({name:i.name,cat:i.cat,price:num(i.price),cost:num(i.cost),units:num(i.units)}));
+  const it=all.filter(i=>i.name&&i.price>0&&i.cost!=null).map(i=>({...i,units:z(i.units),cm:i.price-i.cost}));
+  const missingCost=all.filter(i=>i.name&&i.price>0&&i.cost==null).length;
+  const sold=it.filter(i=>i.units>0);
+  if(sold.length<3)return{ok:false,missingCost,n:it.length};
+  const N=it.length,TU=it.reduce((a,i)=>a+i.units,0),TCM=it.reduce((a,i)=>a+i.cm*i.units,0);
+  const avgCM=TCM/TU,thr=.7*(1/N);
+  const rows=it.map(i=>{const mix=i.units/TU,pop=mix>=thr,prof=i.cm>=avgCM;
+    return{...i,mix,pop,prof,cls:pop&&prof?'Star':pop?'Plowhorse':prof?'Puzzle':'Dog',costPct:i.price>0?i.cost/i.price:null,totCM:i.cm*i.units}});
+  const by=c=>rows.filter(r=>r.cls===c);
+  const unitShare=c=>by(c).reduce((a,r)=>a+r.units,0)/TU,cmShare=c=>TCM>0?by(c).reduce((a,r)=>a+r.totCM,0)/TCM:0;
+  return{ok:true,rows,N,TU,TCM,avgCM,thr,thrUnits:thr*TU,by,unitShare,cmShare,missingCost};
+}
+function tierOf(p,M){
+  const core=['grossSales','guests','purchases','labor','rent'].every(k=>fv(p,k)!=null);
+  if(!core)return{n:-1,label:'Incomplete'};
+  const it=itemsOf(p).filter(i=>i.price>0&&i.units>0);
+  if(it.length<3)return{n:0,label:'Tier 0: basic figures'};
+  if(M.invKnown&&M.costCover>=.8)return{n:2,label:'Tier 2: full cost control'};
+  return{n:1,label:'Tier 1: POS items'};
+}
+function qualityChecks(b,p,M,T,menu){
+  const c=[];
+  if(p.assumed&&p.assumed.operatingDays)c.push({lvl:'warn',text:'Operating days are assumed to be every day of the month. Edit them if you closed on any day.'});
+  if(M.cogs!=null&&!M.invKnown)c.push({lvl:'warn',text:'COGS equals purchases because opening and closing stock are blank. Actual COGS and stock leakage cannot be measured.'});
+  if(!M.ownerKnown)c.push({lvl:'warn',text:'Owner pay is blank, so profit is overstated by the value of your own work.'});
+  if(M.guests==null)c.push({lvl:'warn',text:'Guest count is missing: average check and break-even guests cannot be computed.'});
+  if(M.rent==null)c.push({lvl:'info',text:'Rent is blank and treated as zero.'});
+  if(M.util==null||M.other==null)c.push({lvl:'info',text:'Utilities or other operating costs are blank and treated as zero.'});
+  if(M.menuCover!=null&&(M.menuCover<.9||M.menuCover>1.1))c.push({lvl:'warn',text:'Menu sales ('+peso(M.menuSales)+') differ from gross sales by more than 10%, so item data may be incomplete, include discounts or use outdated prices. Actual-vs-theoretical is skipped.'});
+  if(menu&&menu.missingCost>0)c.push({lvl:'info',text:menu.missingCost+' menu item(s) have a price but no recipe cost and are left out of menu engineering.'});
+  if(M.taxCmp&&M.taxCmp.over)c.push({lvl:'warn',text:'Annualized sales exceed ₱3,000,000, the VAT threshold. VAT registration may apply; the tax comparison is indicative only.'});
+  if(isStale(REF.tax.expires))c.push({lvl:'warn',text:'Tax reference data is past its review date. Confirm rates with the BIR.'});
+  if(!c.length)c.push({lvl:'ok',text:'No data-quality issues detected.'});
+  return c;
+}
+function findingsOf(b,p,M,be,beO,menu){
+  const F=[],add=o=>F.push(Object.assign({sev:'watch',mods:['snapshot'],impact:null},o));
+  if(M.sales==null||!(M.sales>0)||M.cogs==null||M.labor==null)return F;
+  const s=M.sales,belowBE=be&&be.ok&&be.mos<0;
+  const lb=bench('laborPct'),cg=bench('cogsPct'),pc=bench('primePct'),rt=bench('rentPct'),om=bench('opMargin'),ms=bench('mos'),av=bench('avtVar');
+  if(M.laborPct>lb.ok)add({id:'labor',sev:M.laborPct>lb.warn?'high':'watch',title:'Labor cost is above the target range',
+    evidence:'Labor '+peso(M.labor)+' is '+pct(M.laborPct)+' of sales (target up to '+pct(lb.ok,0)+').',
+    cause:belowBE?'Sales are below break-even, so fixed staffing is spread over too few guests.':'Staffed hours may not match demand by daypart. The app does not see hours yet; check the roster.',
+    action:{text:'Compare sales per staffed hour by daypart and trim or restructure the quietest shifts first.',verify:'Labor % of sales moving toward '+pct(lb.ok,0),days:30},
+    impact:Math.max(0,M.labor-lb.ok*s),mods:['snapshot','breakeven']});
+  if(M.cogsPct>cg.ok)add({id:'cogs',sev:M.cogsPct>cg.warn?'high':'watch',title:'COGS is above the target range',
+    evidence:'COGS '+peso(M.cogs)+' is '+pct(M.cogsPct)+' of sales (target up to '+pct(cg.ok,0)+').',
+    cause:'Prices may lag ingredient costs, the mix may lean on low-margin items, or stock is leaking (waste, over-portioning, unrecorded freebies).',
+    action:{text:'Run the price and cost-shock report and the menu engineering report; reprice or re-portion the plowhorses first.',verify:'COGS % of sales moving toward '+pct(cg.ok,0),days:30},
+    impact:Math.max(0,M.cogs-cg.ok*s),mods:['snapshot','shock','menu']});
+  if(M.avtOk&&M.avtVar>av.ok)add({id:'avt',sev:M.avtVar>av.warn?'high':'watch',title:'Actual COGS exceeds what sales should have used',
+    evidence:'Actual COGS '+peso(M.cogs)+' vs theoretical '+peso(M.theoCogs)+': a gap of '+peso(M.cogs-M.theoCogs)+' ('+fix(M.avtVar*100)+' points of sales).',
+    cause:'Typical sources are waste and spoilage, over-portioning, unrecorded comps or staff meals, price changes not yet in recipe costs, or counting errors.',
+    action:{text:'Count the five costliest ingredients weekly (milk, beans, syrups, ice cream, cups) and compare against sales-implied use.',verify:'Gap under '+fix(av.ok*100,0)+' points of sales',days:30},
+    impact:Math.max(0,M.cogs-M.theoCogs),mods:['snapshot','menu']});
+  if(M.primePct>pc.ok)add({id:'prime',sev:M.primePct>pc.warn?'high':'watch',title:'Prime cost is above the common target',
+    evidence:'Prime cost '+peso(M.prime)+' is '+pct(M.primePct)+' of sales (target up to '+pct(pc.ok,0)+').',
+    cause:'Driven by the labor and COGS lines above. Check labor first, then menu mix, then ingredient costs.',
+    action:{text:'Review prime cost weekly, not monthly, until it is under target.',verify:'Prime cost % of sales under '+pct(pc.ok,0),days:30},mods:['snapshot']});
+  if(M.rentPct!=null&&M.rentPct>rt.ok)add({id:'rent',sev:M.rentPct>rt.warn?'high':'watch',title:'Rent takes a large share of sales',
+    evidence:'Rent '+peso(M.rent)+' is '+pct(M.rentPct)+' of sales (guide: under '+pct(rt.ok,0)+').',
+    cause:'Rent is fixed, so the usual levers are more sales per day (new daypart offers) or renegotiating terms.',
+    action:{text:'Test one added daypart offer (for example an afternoon ice-cream or bundle deal) and track daily sales for four weeks.',verify:'Sales per day up; rent % of sales down',days:60},mods:['snapshot','breakeven']});
+  if(be&&be.ok&&be.mos<ms.ok){
+    const gap=be.gapDay;
+    add({id:'mos',sev:be.mos<0?'high':be.mos<ms.warn?'high':'watch',title:be.mos<0?'Sales are below operating break-even':'Thin margin of safety',
+      evidence:'Break-even is '+(be.beGday!=null?fix(be.beGday)+' guests/day':peso(be.beS)+'/month')+' against '+(M.guestsPerDay!=null?fix(M.guestsPerDay)+' actual':'actual sales '+peso(M.sales))+'; margin of safety '+pct(be.mos)+'.'+(be.needAvg>M.avgCheck?' Holding guests constant, break-even needs an average check of '+peso(be.needAvg)+' (now '+peso(M.avgCheck)+').':''),
+      cause:'Fixed costs are high relative to the contribution each guest makes.',
+      action:{text:'Close the gap with a mix of average-check lift (bundles, add-ons, repricing) and traffic; model options in the break-even what-if.',verify:'Margin of safety above '+pct(ms.ok,0),days:60},mods:['snapshot','breakeven']});
+  }
+  if(M.opMargin!=null&&M.opMargin<om.ok)add({id:'margin',sev:M.opMargin<0?'high':M.opMargin<om.warn?'high':'watch',title:'Operating margin is below the range reported by operators',
+    evidence:'Operating profit '+peso(M.opProfit)+' is '+pct(M.opMargin)+' of sales before owner pay and tax (one PH operator targets 15–25%).',
+    cause:'The combined effect of the cost lines flagged above.',
+    action:{text:'Fix the highest-impact line first (see the ₱ column) and re-run the snapshot next month.',verify:'Operating margin trending toward '+pct(om.ok,0),days:90},mods:['snapshot']});
+  if(M.trueNet!=null&&M.trueNet<0)add({id:'truenet',sev:'high',title:'After owner pay and estimated tax, the business loses money',
+    evidence:'True net is '+peso(M.trueNet)+' per month (operating profit '+peso(M.opProfit)+', owner pay '+peso(M.owner)+', tax estimate '+peso(M.taxMonthly)+').',
+    cause:'Operating profit does not cover the owner\'s time and tax.',
+    action:{text:'Treat this as the number to fix; decide which of price, mix, labor or volume you will change first.',verify:'True net at or above zero',days:90},mods:['snapshot','tax']});
+  if(!M.ownerKnown)add({id:'owner',sev:'info',title:'Owner time is not costed',evidence:'Owner pay is blank, so reported profit includes the value of your own work.',cause:'Common in owner-run cafes; it hides whether the business can pay someone to run it.',
+    action:{text:'Enter what you would pay a manager. Re-run to see the true break-even.',verify:'Owner pay recorded',days:30},mods:['snapshot','breakeven']});
+  if(M.taxCmp&&!M.taxCmp.over){
+    const cur=M.taxCmp.rows.find(r=>r.key===M.taxRegime),best=M.taxCmp.best,save=cur.tax-best.tax;
+    if(best.key!==cur.key&&save>1000)add({id:'tax',sev:'info',title:'A different tax option looks cheaper on these numbers',
+      evidence:'Under "'+cur.label+'" the estimate is '+peso(cur.tax)+'/year; "'+best.label+'" is '+peso(best.tax)+'/year (saving about '+peso(save)+').',
+      cause:'The 8% option taxes gross sales without deductions, so it costs more when margins are thin or expenses are high.',
+      action:{text:'Review with your accountant; the election is made on the BIR quarterly return, so timing matters.',verify:'Written confirmation of the regime for next year',days:30},impact:save/12,mods:['snapshot','tax']});
+  }
+  if(M.runway!=null)add({id:'runway',sev:M.runway<3?'high':'watch',title:'Cash runway is limited',
+    evidence:'Estimated monthly cash flow is '+peso(M.cashFlow)+'; cash on hand '+peso(M.cash)+' covers about '+fix(M.runway)+' months.',
+    cause:'Cash flow after owner pay, loan payments and tax is negative.',
+    action:{text:'List the costs you can defer or cut within 30 days and decide the date at which you will act.',verify:'Monthly cash flow at or above zero',days:30},mods:['snapshot','breakeven']});
+  if(menu&&menu.ok){
+    const d=menu.by('Dog'),pl=menu.by('Plowhorse'),pz=menu.by('Puzzle');
+    if(menu.unitShare('Plowhorse')>.4)add({id:'plow',sev:'watch',title:'Much of your volume is low-margin plowhorses',
+      evidence:'Plowhorses are '+pct(menu.unitShare('Plowhorse'),0)+' of units but '+pct(menu.cmShare('Plowhorse'),0)+' of contribution ('+pl.map(r=>r.name).slice(0,4).join(', ')+').',
+      cause:'Popular items priced or portioned too tightly for their cost.',
+      action:{text:'Raise price a little, trim portion or cost, or bundle them with a high-margin add-on.',verify:'Plowhorse contribution per unit up',days:30},mods:['menu','snapshot']});
+    if(d.length)add({id:'dogs',sev:'info',title:d.length+' menu item(s) are low on both margin and popularity',evidence:d.map(r=>r.name).slice(0,6).join(', ')+'.',cause:'They add prep, stock and menu clutter without paying for it.',
+      action:{text:'Try one fix per item (reprice, rename, reposition); remove it if nothing changes in four weeks.',verify:'Item removed or contribution up',days:60},mods:['menu']});
+    if(pz.length)add({id:'puzzles',sev:'info',title:pz.length+' high-margin item(s) are under-ordered',evidence:pz.map(r=>r.name).slice(0,6).join(', ')+'.',cause:'Good margin, but guests are not choosing them.',
+      action:{text:'Feature on the menu board, train staff to suggest them, and test a better description.',verify:'Units sold up with margin held',days:30},mods:['menu']});
+  }
+  return F;
+}
+const SEV={high:0,watch:1,info:2};
+function analyze(b,p){
+  const M=metrics(b,p),T=tierOf(p,M),be=breakeven(M,b,false),beO=breakeven(M,b,true),menu=menuEng(p.items);
+  const checks=qualityChecks(b,p,M,T,menu),findings=findingsOf(b,p,M,be,beO,menu);
+  const warns=checks.filter(c=>c.lvl==='warn').length;
+  let lv=T.n>=2?2:T.n===1?1:0;if(warns>=3)lv=Math.max(0,lv-1);if(T.n<0)lv=0;
+  const conf=['low','medium','high'][lv];
+  const actions=findings.filter(f=>f.action).sort((a,c)=>(c.impact||0)-(a.impact||0)||SEV[a.sev]-SEV[c.sev]).slice(0,6);
+  return{M,T,be,beO,menu,checks,findings,conf,actions};
+}
+
+/* ---------- readiness ---------- */
+function moduleState(b,p,id){
+  const m=MODS[id];if(m.soon)return{state:'soon',missing:[]};
+  const miss=(m.req||[]).filter(k=>fv(p,k)==null).map(k=>FLABEL[k]);
+  if(m.items){const n=itemsOf(p).filter(i=>i.price>0&&i.cost!=null&&i.units>0).length;if(n<3)miss.push('At least 3 menu items with price, recipe cost and units sold')}
+  return{state:miss.length?'missing':'ready',missing:miss};
+}
+
+/* ---------- CSV ---------- */
+function parseCSV(text){
+  text=text.replace(/^\uFEFF/,'');
+  const first=text.split(/\r?\n/)[0]||'';
+  const cands=[',','\t',';'],d=cands.map(c=>[c,first.split(c).length]).sort((a,c)=>c[1]-a[1])[0][0];
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;
+    else if(c===d){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()!==''))rows.push(row);row=[]}
+    else f+=c;
+  }
+  row.push(f);if(row.some(x=>x.trim()!==''))rows.push(row);
+  return rows;
+}
+const SYN={name:['name','item','product','menu item','item name','description'],cat:['category','type','group'],price:['price','unit price','selling price','srp'],cost:['cost','unit cost','recipe cost','cogs','cost per unit'],units:['units','qty','quantity','sold','units sold','count','pcs'],total:['total','sales','gross','amount','total sales']};
+function normCat(v){const s=String(v||'').trim().toLowerCase();if(!s)return'Other';const hit=CATS.find(c=>c.toLowerCase()===s);if(hit)return hit;
+  if(/coffee|espresso|latte|americano|cappuccino|mocha|macchiato/.test(s))return'Coffee';
+  if(/ice ?cream|gelato|sundae|cone|scoop/.test(s))return'Ice cream';
+  if(/drink|tea|juice|shake|soda|smoothie|beverage/.test(s))return'Other drinks';
+  if(/food|meal|snack|pastry|cake|sandwich|pasta|bakery/.test(s))return'Food';return'Other'}
+function importCSV(text,p,mode){
+  const rows=parseCSV(text);if(rows.length<2)return{error:'The file has no data rows.'};
+  const head=rows[0].map(h=>h.trim().toLowerCase()),col={};
+  for(const [k,syn] of Object.entries(SYN)){const i=head.findIndex(h=>syn.includes(h));if(i>=0)col[k]=i}
+  if(col.name==null)return{error:'No item name column found. Use a header such as "name" or "item".'};
+  let added=0,updated=0,skipped=0;
+  for(const r of rows.slice(1)){
+    const name=(r[col.name]||'').trim();if(!name){skipped++;continue}
+    const units=col.units!=null?num(r[col.units]):null;
+    let price=col.price!=null?num(r[col.price]):null;
+    if(price==null&&col.total!=null&&units>0){const t=num(r[col.total]);if(t!=null)price=t/units}
+    const cost=col.cost!=null?num(r[col.cost]):null;
+    let it=p.items.find(i=>i.name.trim().toLowerCase()===name.toLowerCase());
+    if(it){updated++}else{it={id:'i'+uid(),name,cat:'Other',price:'',cost:'',units:''};p.items.push(it);added++}
+    if(col.cat!=null&&(r[col.cat]||'').trim())it.cat=normCat(r[col.cat]);
+    if(price!=null)it.price=String(Math.round(price*100)/100);
+    if(cost!=null)it.cost=String(cost);
+    if(units!=null)it.units=mode==='add'?String(z(num(it.units))+units):String(units);
+  }
+  return{added,updated,skipped};
+}
+const csvCell=v=>{v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function download(name,text,mime){const blob=new Blob([text],{type:(mime||'text/csv')+';charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},600)}
+
+/* =========================================================
+   UI
+   ========================================================= */
+const chip=(t,c)=>'<span class="chip '+(c||'')+'">'+esc(t)+'</span>';
+const statusChip=s=>({good:chip('On target','good'),watch:chip('Watch','watch'),high:chip('Off target','bad'),na:chip('n/a')})[s]||'';
+function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;t.setAttribute('role','status');document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+function modal(title,body,onOk,okLabel){
+  $('#modal-root').innerHTML='<div class="ov"><div class="mdl" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><h2>'+esc(title)+'</h2><div>'+body+'</div><div class="mf"><button data-act="mclose">Cancel</button><button class="pri" data-act="mok">'+esc(okLabel||'Save')+'</button></div></div></div>';
+  S.modalOk=onOk;const i=$('#modal-root input,#modal-root select');if(i)i.focus();
+}
+const closeModal=()=>{$('#modal-root').innerHTML='';S.modalOk=null};
+
+function render(){
+  const b=curBiz();
+  $('#app').innerHTML=header(b)+(b?'<div class="wrap"><main id="main">'+view(b)+'</main></div>':'<div class="wrap"><main>'+welcome()+'</main></div>');
+}
+function header(b){
+  const opts=S.index.ids.map(id=>{const x=S.biz[id],par=x.parentId&&S.biz[x.parentId]?S.biz[x.parentId].name+' › ':'';return'<option value="'+id+'"'+(b&&id===b.id?' selected':'')+'>'+esc(par+x.name)+'</option>'}).join('');
+  const per=b?sortedPeriods(b).map(p=>'<option value="'+p.id+'"'+(p.id===b.activePeriod?' selected':'')+'>'+esc(periodLabel(p))+'</option>').join(''):'';
+  const tabs=[['reports','Reports'],['data','Data'],['menu','Menu'],['ref','Reference'],['biz','Businesses']];
+  return'<header class="top no-print"><div class="wrap"><div class="bar"><span class="brand">Cafe Analyst</span>'+
+    (b?'<select aria-label="Business" data-sel="biz">'+opts+'</select><select aria-label="Period" data-sel="period">'+per+'</select><button class="sm" data-act="newPeriod">New period</button>':'')+
+    '</div>'+(b?'<nav class="tabs" aria-label="Sections">'+tabs.map(([v,l])=>'<button data-act="tab" data-v="'+v+'"'+(S.ui.tab===v?' aria-current="page"':'')+'>'+l+'</button>').join('')+'</nav>':'')+'</div></header>'+
+    (!store.ok?'<div class="wrap"><div class="banner">Browser storage is unavailable here, so data will be lost when you close this page. Use the Businesses tab to back up a copy.</div></div>':'');
+}
+function welcome(){
+  return'<div class="panel"><h1>Welcome</h1><p>Cafe Analyst turns your sales and cost figures into a short diagnosis with ranked actions. Each business has its own private workspace; only generic reference data (tax rules, benchmarks, wages) is shared.</p><p class="muted">Everything stays in this browser. Nothing is uploaded.</p><button class="pri" data-act="newBiz">Create your first business</button><p class="muted" style="margin-top:14px">Already have a backup file? <button class="sm" data-act="pickBackup">Restore from backup</button></p></div><input type="file" id="file-backup" accept=".txt,.json" hidden>';
+}
+function view(b){
+  const p=curPeriod(b),t=S.ui.tab;
+  if(t==='reports')return S.ui.report?viewReport(b,p):viewReports(b,p);
+  if(t==='data')return viewData(b,p);
+  if(t==='menu')return viewMenu(b,p);
+  if(t==='ref')return viewRef();
+  return viewBiz(b);
+}
+
+/* ---- reports index ---- */
+function viewReports(b,p){
+  const D=analyze(b,p);
+  const cards=Object.entries(MODS).map(([id,m])=>{
+    const st=moduleState(b,p,id);
+    const state=st.state==='soon'?chip('Planned'):st.state==='ready'?chip('Ready','good'):chip('Needs data','watch');
+    const need=st.state==='missing'?'<p>Needs: '+esc(st.missing.join(', '))+'</p>':'';
+    return'<div class="card'+(st.state==='soon'?' soon':'')+'"><div class="row"><h2 style="margin:0" class="grow">'+esc(m.name)+'</h2>'+state+'</div><p class="grow">'+esc(m.desc)+'</p>'+need+
+      (st.state==='ready'?'<button class="pri" data-act="openReport" data-id="'+id+'">Open report</button>':st.state==='missing'?'<button data-act="goData">Add the missing data</button>':'')+'</div>';
+  }).join('');
+  return'<h1>'+esc(b.name)+'</h1><p class="muted">'+esc(periodLabel(p))+'. Data level: '+esc(D.T.label)+'.</p><div class="grid g2">'+cards+'</div>';
+}
+
+/* ---- data tab ---- */
+function readyHtml(b,p){
+  const D=analyze(b,p);
+  const items=Object.keys(MODS).filter(id=>!MODS[id].soon).map(id=>{const s=moduleState(b,p,id);return'<li>'+(s.state==='ready'?chip('Ready','good'):chip('Needs data','watch'))+' '+esc(MODS[id].name)+(s.missing.length?'<span class="muted"> — '+esc(s.missing.join(', '))+'</span>':'')+'</li>'}).join('');
+  return'<p>Data level: <b>'+esc(D.T.label)+'</b>. Confidence in conclusions: <b>'+D.conf+'</b>.</p><ul style="margin:6px 0 0;padding-left:18px;list-style:none">'+items+'</ul>';
+}
+function viewData(b,p){
+  const groups=[...new Set(FIELDS.map(f=>f.group))];
+  const form=groups.map(g=>'<div class="panel"><h2>'+esc(g)+'</h2>'+FIELDS.filter(f=>f.group===g).map(f=>{
+    const used=usedBy(f.k).join(', ');
+    return'<div class="field"><label for="f-'+f.k+'">'+esc(f.label)+'<span class="unit">'+esc(f.unit)+'</span></label>'+
+    '<input type="text" inputmode="decimal" id="f-'+f.k+'" data-field="'+f.k+'" value="'+esc(p.fields[f.k]==null?'':p.fields[f.k])+'" autocomplete="off">'+
+    '<div class="help"><span class="badge">'+esc(f.src)+'</span>'+(p.assumed&&p.assumed[f.k]?'<span class="badge assumed" id="as-'+f.k+'">assumed</span>':'')+esc(f.help)+(used?' <span class="muted">Used by: '+esc(used)+'.</span>':'')+'</div></div>'}).join('')+'</div>').join('');
+  const st=b.settings;
+  const set='<div class="panel"><h2>Tax and assumptions</h2>'+
+    '<div class="field"><label for="s-tax">Current tax regime</label><select id="s-tax" data-set="taxRegime">'+
+    [['8pct','8% option on gross sales'],['grad_item','Graduated rates + 3% percentage tax (itemized)'],['grad_osd','Graduated rates + 3% percentage tax (40% standard deduction)'],['unsure','Not sure (assume 8%)']].map(([v,l])=>'<option value="'+v+'"'+(st.taxRegime===v?' selected':'')+'>'+l+'</option>').join('')+'</select><div class="help">Applies to sole proprietors. Used to estimate true net profit.</div></div>'+
+    '<div class="field"><label><input type="checkbox" data-set="mixedIncome"'+(st.mixedIncome?' checked':'')+'>Owner also earns a salary elsewhere (mixed income)</label><div class="help">The ₱250,000 reduction under the 8% option applies only to purely self-employed owners.</div></div></div>';
+  return'<h1>Data for '+esc(periodLabel(p))+'</h1><p class="muted">Enter what you have. Blank fields are fine; each report lists what it still needs. Use whole pesos.</p><div class="panel flat" id="ready">'+readyHtml(b,p)+'</div>'+form+set+
+    '<div class="panel"><h2>Period</h2><button class="danger" data-act="delPeriod">Delete this period</button></div>';
+}
+
+/* ---- menu tab ---- */
+function itemRows(p){
+  return p.items.map((i,n)=>'<tr data-row="'+n+'"><td class="nm"><input type="text" data-item="name" data-i="'+n+'" value="'+esc(i.name)+'" aria-label="Item name"></td>'+
+  '<td><select data-item="cat" data-i="'+n+'" aria-label="Category">'+CATS.map(c=>'<option'+(i.cat===c?' selected':'')+'>'+c+'</option>').join('')+'</select></td>'+
+  ['price','cost','units'].map(k=>'<td class="num"><input type="text" inputmode="decimal" data-item="'+k+'" data-i="'+n+'" value="'+esc(i[k])+'" aria-label="'+k+'"></td>').join('')+
+  '<td><button class="sm danger" data-act="delItem" data-i="'+n+'" aria-label="Delete item">Delete</button></td></tr>').join('');
+}
+function menuTotals(p){
+  const M=metrics(curBiz(),p);
+  return'Menu sales '+peso(M.menuSales)+'; theoretical COGS '+peso(M.theoCogs)+(M.menuCover!=null?'; menu sales are '+pct(M.menuCover,0)+' of gross sales':'')+'.';
+}
+function viewMenu(b,p){
+  return'<h1>Menu and recipe costs</h1><p class="muted">Price, recipe cost per unit and units sold in '+esc(periodLabel(p))+'. Import from your POS export or type rows in.</p>'+
+  '<div class="panel"><div class="row"><button class="pri" data-act="addItem">Add item</button><button data-act="pickCsv">Import CSV</button><button data-act="exportCsv">Export CSV</button><button data-act="template">Download template</button><button data-act="fillFromMenu">Use menu totals for gross sales</button></div>'+
+  '<div class="row" style="margin-top:10px"><label><input type="radio" name="imode" value="replace" checked>Imported units replace existing</label><label><input type="radio" name="imode" value="add">Imported units add to existing</label></div>'+
+  '<p class="help">Columns recognized: name or item, category, price, cost, units or qty. If price is missing but a total column exists, price = total ÷ units. Spreadsheet files: save as CSV first.</p><input type="file" id="file-csv" accept=".csv,.txt,.tsv" hidden></div>'+
+  '<div class="panel"><div class="scroll"><table class="tbl"><thead><tr><th>Item</th><th>Category</th><th class="r">Price ₱</th><th class="r">Recipe cost ₱</th><th class="r">Units sold</th><th></th></tr></thead><tbody id="items-body">'+itemRows(p)+'</tbody></table></div>'+
+  (p.items.length?'':'<p class="muted" id="items-empty">No items yet. Add one or import a CSV.</p>')+'<p class="help" id="menu-totals">'+esc(menuTotals(p))+'</p></div>';
+}
+
+/* ---- reference tab ---- */
+function viewRef(){
+  const rows=Object.entries(REF.benchmarks).map(([k,d])=>{const bb=bench(k);
+    return'<tr><td>'+esc(d.label)+'<div class="help">'+esc(d.note||'')+'</div></td><td>'+esc(d.range)+'</td><td>'+esc(d.src)+'<div class="help">'+esc(d.region)+'</div></td>'+
+    '<td><label class="help" for="b-'+k+'-ok">'+(d.dir==='lower'?'On target up to':'On target from')+' (%)</label><input type="text" inputmode="decimal" id="b-'+k+'-ok" data-bench="'+k+'" data-which="ok" value="'+fix(bb.ok*100,0)+'"></td>'+
+    '<td><label class="help" for="b-'+k+'-warn">'+(d.dir==='lower'?'Watch up to':'Watch from')+' (%)</label><input type="text" inputmode="decimal" id="b-'+k+'-warn" data-bench="'+k+'" data-which="warn" value="'+fix(bb.warn*100,0)+'"></td></tr>'}).join('');
+  const T=REF.tax,W=REF.wages,Mk=REF.market;
+  const stale=d=>isStale(d)?' '+chip('Review due','watch'):'';
+  return'<h1>Shared reference</h1><p class="muted">Generic data used by every business. It carries no business identity. Benchmarks are mostly US or UK figures, so edit the thresholds to fit your market.</p>'+
+  '<div class="panel"><h2>Benchmarks</h2><div class="scroll"><table class="tbl"><thead><tr><th>Measure</th><th>Typical range</th><th>Source</th><th>Target</th><th>Watch</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="row" style="margin-top:10px"><button data-act="resetBench">Reset thresholds</button></div></div>'+
+  '<div class="panel"><h2>Philippine tax rules (sole proprietors)</h2>'+stale(T.expires)+'<ul><li>8% option: on gross sales above ₱250,000 (purely self-employed), gross up to ₱3,000,000. Replaces graduated tax and percentage tax. No expense deductions.</li><li>Graduated rates: 0% up to ₱250,000, then 15%, 20%, 25%, 30% and 35% bands, plus 3% percentage tax if not VAT-registered.</li><li>Optional standard deduction: 40% of gross.</li><li>Above ₱3,000,000 gross: VAT registration applies.</li></ul><p class="help">Source: '+esc(T.src)+'. As of '+esc(T.asOf)+'. '+esc(T.verify)+'</p></div>'+
+  '<div class="panel"><h2>'+esc(W.label)+'</h2>'+stale(W.expires)+'<p>'+esc(W.note)+' Effective '+esc(W.effective)+'.</p><p class="help">Source: '+esc(W.src)+'.</p></div>'+
+  '<div class="panel"><h2>'+esc(Mk.label)+'</h2>'+stale(Mk.expires)+'<p>'+esc(Mk.value)+'. '+esc(Mk.note)+'</p><p class="help">Source: '+esc(Mk.src)+'.</p></div>';
+}
+
+/* ---- businesses tab ---- */
+function viewBiz(b){
+  const list=S.index.ids.map(id=>{const x=S.biz[id],par=x.parentId&&S.biz[x.parentId]?' (pop-up of '+esc(S.biz[x.parentId].name)+')':'';
+    return'<tr><td>'+esc(x.name)+esc(par)+(id===b.id?' '+chip('Active','good'):'')+'</td><td>'+esc(({cafe:'Cafe',icecream:'Ice cream shop',popup:'Pop-up or event',other:'Other'})[x.type]||x.type)+'</td><td>'+Object.keys(x.periods).length+'</td><td class="r"><button class="sm" data-act="switchBiz" data-id="'+id+'">Open</button> <button class="sm" data-act="renameBiz" data-id="'+id+'">Rename</button> <button class="sm danger" data-act="delBiz" data-id="'+id+'">Delete</button></td></tr>'}).join('');
+  return'<h1>Businesses</h1><p class="muted">Each business keeps its own data. Reports only ever read the active business.</p>'+
+  '<div class="panel"><div class="scroll"><table class="tbl"><thead><tr><th>Name</th><th>Type</th><th>Periods</th><th></th></tr></thead><tbody>'+list+'</tbody></table></div><div class="row" style="margin-top:10px"><button class="pri" data-act="newBiz">Add business</button></div></div>'+
+  '<div class="panel"><h2>Back up and restore</h2><p>Backups are plain text files you can send to yourself. Restoring replaces businesses that share an ID with the file.</p><div class="row"><button data-act="exportBiz">Back up this business</button><button data-act="exportAll">Back up everything</button><button data-act="pickBackup">Restore from file</button></div><input type="file" id="file-backup" accept=".txt,.json" hidden>'+
+  '<p class="help" id="last-backup">'+esc(backupText())+'</p><p class="help">Data lives in this browser only. Clearing site data deletes it, so back up regularly.</p></div>'+
+  '<div class="panel"><h2>Install and offline use</h2><ul><li>Android (Chrome): menu, then Install app.</li><li>iPhone or iPad (Safari): Share, then Add to Home Screen. Installing also stops Safari from clearing the data after a week of non-use.</li><li>Open the app once online; after that it works offline. Updates arrive the next time you open it online.</li></ul><p class="help" id="persist-note">'+esc(persistNote())+'</p><p class="help">Version '+APP_VERSION+'. Browser storage is per site address: the POS and this app on the same github.io address use separate keys but share one storage allowance.</p></div>';
+}
+
+/* =========================================================
+   REPORTS
+   ========================================================= */
+function viewReport(b,p){
+  const id=S.ui.report,st=moduleState(b,p,id);
+  const back='<div class="row no-print" style="margin-bottom:10px"><button data-act="back">Back to reports</button>'+(st.state==='ready'?'<button class="pri" data-act="print">Print or save as PDF</button>':'')+'</div>';
+  if(st.state!=='ready')return back+'<div class="panel"><h2>'+esc(MODS[id].name)+'</h2><p>This report needs: '+esc(st.missing.join(', '))+'.</p><button data-act="goData">Add the missing data</button></div>';
+  const D=analyze(b,p);
+  const head='<div class="rep-head"><h1>'+esc(MODS[id].name)+'</h1><div class="muted">'+esc(b.name)+', '+esc(periodLabel(p))+'. Generated '+new Date().toLocaleDateString('en-PH',{dateStyle:'medium'})+'.</div><div style="margin-top:6px">'+chip(D.T.label)+' '+chip('Confidence: '+D.conf,D.conf==='high'?'good':D.conf==='medium'?'watch':'bad')+'</div></div>';
+  return back+'<div class="rep" id="rep">'+head+REPORTS[id](b,p,D)+footer(id,D)+'</div>';
+}
+function footer(id,D){
+  const checks=D.checks.map(c=>'<li>'+(c.lvl==='warn'?'<b>Check:</b> ':'')+esc(c.text)+'</li>').join('');
+  const keys={snapshot:['primePct','cogsPct','laborPct','rentPct','opMargin','avtVar'],breakeven:['mos','laborPct'],shock:['cogsPct'],tax:[],menu:[]}[id]||[];
+  const srcs=keys.map(k=>'<li>'+esc(REF.benchmarks[k].label)+': '+esc(REF.benchmarks[k].src)+' ('+esc(REF.benchmarks[k].region)+').</li>').join('');
+  const extra={tax:'<li>Tax: '+esc(REF.tax.src)+'. '+esc(REF.tax.verify)+'</li>',shock:'<li>Coffee outlook: '+esc(REF.market.src)+'. Wages: '+esc(REF.wages.src)+'.</li>',menu:'<li>Method: menu engineering (Kasavana and Smith); an item is popular if its share of units is at least 70% of an equal share.</li>'}[id]||'';
+  const formulas={snapshot:'Prime cost = COGS + labor. Operating profit = sales − COGS − labor − rent − utilities − other − depreciation. True net = operating profit − owner pay − estimated tax (annualized ×12).',
+    breakeven:'Break-even guests = fixed costs ÷ (average check − variable cost per guest). Margin of safety = (sales − break-even sales) ÷ sales.',
+    shock:'Cost increase = COGS × weighted category change + labor × wage change. Volume tolerance = 1 − (current profit + new fixed costs) ÷ (guests × (new price − new variable cost)).',
+    tax:'8%: (gross − ₱250,000) × 8%. Graduated: progressive bands on (gross − itemized costs) or gross × 60%, plus 3% of gross.',
+    menu:'Contribution margin = price − recipe cost. Average CM is weighted by units sold.'}[id];
+  return'<h2>Limits and data quality</h2><ul>'+checks+'</ul><h2>Method and sources</h2><p class="muted">'+esc(formulas)+'</p><ul class="muted">'+srcs+extra+'</ul>'+
+    '<p class="muted">Benchmarks are reference ranges, mostly from US or UK sources, not verdicts. This report is analysis support, not financial, legal or tax advice.</p>';
+}
+function findingsTable(D,mod){
+  const list=D.findings.filter(f=>f.mods.includes(mod)).sort((a,c)=>SEV[a.sev]-SEV[c.sev]||(c.impact||0)-(a.impact||0));
+  if(!list.length)return'<p class="muted">Nothing flagged against the current thresholds.</p>';
+  return'<div class="scroll"><table class="tbl"><thead><tr><th>Finding</th><th>Evidence</th><th>Likely cause</th><th class="r">Up to ₱ per month</th></tr></thead><tbody>'+
+    list.map(f=>'<tr><td><span class="sev '+f.sev+'" title="'+({high:'High',watch:'Watch',info:'Note'})[f.sev]+'"></span><b>'+esc(f.title)+'</b></td><td>'+esc(f.evidence)+'</td><td>'+esc(f.cause)+'</td><td class="r">'+(f.impact!=null?peso(f.impact):'—')+'</td></tr>').join('')+'</tbody></table></div><p class="help">Severity dot: red is high, amber is watch, grey is a note. ₱ is the gain if the line reached its target; items overlap, so do not add them up.</p>';
+}
+function actionsTable(D,mod){
+  const list=D.actions.filter(f=>f.mods.includes(mod));
+  if(!list.length)return'<p class="muted">No actions triggered.</p>';
+  return'<div class="scroll"><table class="tbl"><thead><tr><th>Action</th><th>Check by</th><th>Within</th><th class="r">Up to ₱ per month</th></tr></thead><tbody>'+
+    list.map(f=>'<tr><td>'+esc(f.action.text)+'</td><td>'+esc(f.action.verify)+'</td><td>'+f.action.days+' days</td><td class="r">'+(f.impact!=null?peso(f.impact):'—')+'</td></tr>').join('')+'</tbody></table></div>';
+}
+function delta(cur,prev,fmt){if(prev==null||cur==null)return'<span class="muted">—</span>';const d=cur-prev;return fmt(prev)+' <span class="muted">('+(d>0?'up':d<0?'down':'flat')+')</span>'}
+function kpi(label,val,prevVal,fmt,key){
+  const b=key?bench(key):null,tgt=b?(b.dir==='lower'?'up to ':'from ')+pct(b.ok,0):'—';
+  return'<tr><td>'+esc(label)+'</td><td class="r"><b>'+fmt(val)+'</b></td><td class="r">'+delta(val,prevVal,fmt)+'</td><td class="r">'+tgt+'</td><td>'+(key?statusChip(status(key,val)):'')+'</td></tr>';
+}
+function walkRow(label,amt,sales,cls){const w=Math.max(0,Math.min(100,Math.abs(amt)/sales*100));return'<tr><td>'+esc(label)+'</td><td class="r">'+peso(amt)+'</td><td class="r">'+pct(amt/sales)+'</td><td class="bar"><i class="'+cls+'" style="width:'+w+'%"></i></td></tr>'}
+
+const REPORTS={};
+
+REPORTS.snapshot=(b,p,D)=>{
+  const M=D.M,pv=prevPeriod(b,p),PM=pv?metrics(b,pv):{};
+  const pcb=bench('primePct');
+  const verdict='Prime cost is '+pct(M.primePct)+' of sales (target up to '+pct(pcb.ok,0)+'). Operating margin is '+pct(M.opMargin)+' before owner pay. After owner pay and estimated tax the business '+(M.trueNet<0?'loses ':'keeps ')+peso(Math.abs(M.trueNet))+' this period.';
+  const s=M.sales;
+  const walk='<div class="scroll"><table class="tbl"><thead><tr><th>Profit walk</th><th class="r">₱</th><th class="r">% of sales</th><th></th></tr></thead><tbody>'+
+    walkRow('Gross sales',s,s,'')+walkRow('COGS',-M.cogs,s,'neg')+walkRow('Staff cost',-M.labor,s,'neg')+
+    (M.rent!=null?walkRow('Rent',-M.rent,s,'neg'):'')+(M.util!=null?walkRow('Utilities',-M.util,s,'neg'):'')+(M.other!=null?walkRow('Other operating costs',-M.other,s,'neg'):'')+(M.dep?walkRow('Depreciation',-M.dep,s,'neg'):'')+
+    '<tr class="total"><td>Operating profit</td><td class="r">'+peso(M.opProfit)+'</td><td class="r">'+pct(M.opMargin)+'</td><td class="bar"><i class="'+(M.opProfit<0?'neg':'res')+'" style="width:'+Math.max(0,Math.min(100,Math.abs(M.opProfit)/s*100))+'%"></i></td></tr>'+
+    walkRow('Owner pay',-M.owner,s,'neg')+walkRow('Estimated tax ('+(M.taxCmp?M.taxCmp.rows.find(r=>r.key===M.taxRegime).label.split(' on ')[0].split(' + ')[0]:'')+')',-z(M.taxMonthly),s,'neg')+
+    '<tr class="total"><td>True net</td><td class="r">'+peso(M.trueNet)+'</td><td class="r">'+pct(M.trueNet/s)+'</td><td class="bar"><i class="'+(M.trueNet<0?'neg':'res')+'" style="width:'+Math.max(0,Math.min(100,Math.abs(M.trueNet)/s*100))+'%"></i></td></tr></tbody></table></div>';
+  const kpis='<div class="scroll"><table class="tbl"><thead><tr><th>Measure</th><th class="r">This period</th><th class="r">Previous</th><th class="r">Target</th><th>Status</th></tr></thead><tbody>'+
+    kpi('Sales per operating day',M.salesPerDay,PM.salesPerDay,peso)+kpi('Guests per day',M.guestsPerDay,PM.guestsPerDay,v=>fix(v))+kpi('Average check',M.avgCheck,PM.avgCheck,peso)+
+    kpi('COGS % of sales',M.cogsPct,PM.cogsPct,v=>pct(v),'cogsPct')+kpi('Labor % of sales',M.laborPct,PM.laborPct,v=>pct(v),'laborPct')+kpi('Prime cost % of sales',M.primePct,PM.primePct,v=>pct(v),'primePct')+
+    kpi('Rent % of sales',M.rentPct,PM.rentPct,v=>pct(v),'rentPct')+kpi('Operating margin',M.opMargin,PM.opMargin,v=>pct(v),'opMargin')+
+    (D.be&&D.be.ok?kpi('Margin of safety',D.be.mos,null,v=>pct(v),'mos'):'')+(M.avtVar!=null?kpi('Actual minus theoretical COGS',M.avtVar,null,v=>fix(v*100)+' pts','avtVar'):'')+'</tbody></table></div>';
+  const avt=M.avtOk?'<p><b>Actual vs theoretical COGS:</b> actual '+peso(M.cogs)+', theoretical '+peso(M.theoCogs)+', gap '+peso(M.cogs-M.theoCogs)+'.</p>':'';
+  return'<div class="verdict">'+esc(verdict)+'</div><h2>Measures against benchmarks</h2>'+kpis+'<h2>Where the money goes</h2>'+walk+avt+
+    '<h2>Diagnosis</h2>'+findingsTable(D,'snapshot')+'<h2>Next actions, ranked</h2>'+actionsTable(D,'snapshot');
+};
+
+function scenarioOut(b,p,D){
+  const M=D.M,o=S.ui.scn,sc=scenario(M,b,o);
+  const base={profit:M.opProfit,after:M.opProfit-M.owner};
+  return'<div class="scroll"><table class="tbl"><thead><tr><th>Scenario result</th><th class="r">Now</th><th class="r">What-if</th></tr></thead><tbody>'+
+    '<tr><td>Average check</td><td class="r">'+peso(M.avgCheck)+'</td><td class="r">'+peso(sc.avg)+'</td></tr>'+
+    '<tr><td>Guests per day</td><td class="r">'+fix(M.guestsPerDay)+'</td><td class="r">'+fix(sc.gpd)+'</td></tr>'+
+    '<tr><td>Contribution per guest</td><td class="r">'+peso(D.be?D.be.cm:null)+'</td><td class="r">'+peso(sc.cm)+'</td></tr>'+
+    '<tr><td>Operating profit per month</td><td class="r">'+peso(base.profit)+'</td><td class="r"><b>'+peso(sc.profit)+'</b></td></tr>'+
+    '<tr><td>After owner pay</td><td class="r">'+peso(base.after)+'</td><td class="r"><b>'+peso(sc.after)+'</b></td></tr>'+
+    '<tr><td>Break-even guests per day (operating)</td><td class="r">'+fix(D.be&&D.be.ok?D.be.beGday:null)+'</td><td class="r">'+fix(sc.beGday)+'</td></tr>'+
+    '<tr><td>Break-even guests per day (incl. owner pay)</td><td class="r">'+fix(D.beO&&D.beO.ok?D.beO.beGday:null)+'</td><td class="r">'+fix(sc.beGoday)+'</td></tr></tbody></table></div>';
+}
+REPORTS.breakeven=(b,p,D)=>{
+  const M=D.M,be=D.be,bo=D.beO;
+  if(!be||!be.ok)return'<div class="verdict">At the current average check, each guest does not cover their own variable cost, so no break-even exists. Review prices and COGS first.</div>';
+  const verdict='Break-even is '+fix(be.beGday)+' guests per day (about '+peso(be.beS)+' a month) before owner pay, and '+fix(bo.beGday)+' per day including it. You average '+fix(M.guestsPerDay)+', a margin of safety of '+pct(be.mos,0)+' over operating break-even.';
+  const stats='<div class="grid g3"><div class="stat"><b>'+fix(be.beGday)+'</b><span>Break-even guests per day (operating)</span></div><div class="stat"><b>'+fix(bo.beGday)+'</b><span>Including owner pay</span></div><div class="stat"><b>'+fix(M.guestsPerDay)+'</b><span>Actual guests per day</span></div><div class="stat"><b>'+pct(be.mos,0)+'</b><span>Margin of safety '+statusChip(status('mos',be.mos))+'</span></div></div>';
+  const tbl='<div class="scroll"><table class="tbl" style="margin-top:12px"><thead><tr><th>Input</th><th class="r">Value</th></tr></thead><tbody>'+
+    '<tr><td>Average check</td><td class="r">'+peso(M.avgCheck)+'</td></tr><tr><td>Variable cost per guest ('+(be.lv?'COGS + labor':'COGS')+')</td><td class="r">'+peso(be.vc)+'</td></tr>'+
+    '<tr><td>Contribution per guest</td><td class="r">'+peso(be.cm)+' ('+pct(be.cmr,0)+')</td></tr><tr><td>Fixed costs per month, excluding owner pay'+(be.lv?'':' (includes staff)')+'</td><td class="r">'+peso(be.fixedNoOwner)+'</td></tr>'+
+    '<tr><td>Owner pay</td><td class="r">'+peso(M.owner)+'</td></tr><tr><td>Break-even guests per month</td><td class="r">'+fix(be.beG,0)+'</td></tr><tr><td>Break-even sales per month</td><td class="r">'+peso(be.beS)+'</td></tr></tbody></table></div>';
+  const treat='<div class="panel flat no-print"><label for="lab-treat"><b>Treat staff cost as</b></label><select id="lab-treat" data-set="laborFixed"><option value="fixed"'+(b.settings.laborFixed===false?'':' selected')+'>Fixed (same however many guests)</option><option value="variable"'+(b.settings.laborFixed===false?' selected':'')+'>Variable (scales with sales)</option></select><div class="help">Fixed is the usual view for a small crew. Variable suits mostly part-time or hourly staffing.</div></div>';
+  const sc=S.ui.scn;
+  const whatif='<h2>What-if scenarios</h2><div class="panel no-print"><div class="grid g3">'+
+    [['pr','Average check change (%)'],['gu','Guest count change (%)'],['cs','Ingredient cost change (%)'],['fx','Fixed cost change (%)']].map(([k,l])=>'<div class="field"><label for="sc-'+k+'">'+l+'</label><input type="text" inputmode="decimal" id="sc-'+k+'" data-scn="'+k+'" value="'+esc(sc[k])+'" placeholder="0"></div>').join('')+'</div><div class="help">Use negative numbers for decreases. Staff cost follows the fixed or variable setting above.</div></div><div id="scn-out">'+scenarioOut(b,p,D)+'</div>';
+  return'<div class="verdict">'+esc(verdict)+'</div>'+stats+tbl+treat+whatif+'<h2>Diagnosis</h2>'+findingsTable(D,'breakeven')+'<h2>Next actions, ranked</h2>'+actionsTable(D,'breakeven');
+};
+
+function shockCalc(b,p,D){
+  const M=D.M,sh=S.ui.shock,it=itemsOf(p).filter(i=>i.cost!=null&&i.units>0&&i.price>0);
+  const theo={};it.forEach(i=>{theo[i.cat]=z(theo[i.cat])+i.cost*i.units});
+  const tt=Object.values(theo).reduce((a,c)=>a+c,0),hasItems=tt>0&&D.M.costCover>=.5;
+  const catPct=c=>z(num(sh.cat[c]))/100,wage=z(num(sh.wage))/100,all=z(num(sh.all))/100;
+  const dCogs=hasItems?M.cogs*Object.entries(theo).reduce((a,[c,v])=>a+(v/tt)*catPct(c),0):M.cogs*all;
+  const dLabor=M.labor*wage,dCost=dCogs+dLabor;
+  const newCogs=M.cogs+dCogs,newLabor=M.labor+dLabor,newProfit=M.opProfit-dCost;
+  const holdProfit=dCost/M.sales;
+  const holdCogs=M.cogsPct>0?(newCogs/M.cogsPct)/M.sales-1:null;
+  const fixedNoCogs=newLabor+z(M.rent)+z(M.util)+z(M.other)+M.dep,vc=newCogs/M.guests;
+  const opts=[0,.03,.05,.08,.10];if(holdProfit>0&&!opts.some(o=>Math.abs(o-holdProfit)<.005))opts.push(holdProfit);opts.sort((a,c)=>a-c);
+  const hikes=opts.map(h=>{const rev=M.avgCheck*(1+h),cm=rev-vc,profit=M.guests*cm-fixedNoCogs;
+    const g=cm>0?(M.opProfit+fixedNoCogs)/cm:null,tol=g!=null?1-g/M.guests:null;return{h,profit,tol,isReq:Math.abs(h-holdProfit)<1e-9}});
+  const rowsItem=it.map(i=>{const s=catPct(i.cat),nc=i.cost*(1+s);return{...i,s,nc,costPct:i.cost/i.price,newPct:nc/i.price,newPrice:roundUp5(i.price*(1+s))}}).sort((a,c)=>c.newPct-a.newPct);
+  return{hasItems,theo,tt,dCogs,dLabor,dCost,newCogs,newProfit,holdProfit,holdCogs,hikes,rowsItem,newCogsPct:newCogs/M.sales};
+}
+function shockOut(b,p,D){
+  const M=D.M,c=shockCalc(b,p,D),touched=c.dCost!==0;
+  const verdict=touched?'These changes add '+peso(c.dCost)+' a month in costs and cut operating profit from '+peso(M.opProfit)+' to '+peso(c.newProfit)+'. Raising average check by about '+pct(Math.max(0,c.holdProfit))+' (with no lost guests) restores today\'s profit.':'Enter a cost change above to see its effect. The coffee outlook preset is a starting point, not a forecast.';
+  const sum='<div class="scroll"><table class="tbl"><thead><tr><th></th><th class="r">Now</th><th class="r">After change</th></tr></thead><tbody>'+
+    '<tr><td>COGS</td><td class="r">'+peso(M.cogs)+' ('+pct(M.cogsPct)+')</td><td class="r">'+peso(c.newCogs)+' ('+pct(c.newCogsPct)+')</td></tr>'+
+    '<tr><td>Staff cost</td><td class="r">'+peso(M.labor)+'</td><td class="r">'+peso(M.labor+c.dLabor)+'</td></tr>'+
+    '<tr><td>Operating profit</td><td class="r">'+peso(M.opProfit)+' ('+pct(M.opMargin)+')</td><td class="r"><b>'+peso(c.newProfit)+'</b> ('+pct(c.newProfit/M.sales)+')</td></tr></tbody></table></div>';
+  const need='<div class="grid g3" style="margin-top:12px"><div class="stat"><b>'+pct(Math.max(0,c.holdProfit))+'</b><span>Average price rise to hold today\'s profit</span></div><div class="stat"><b>'+(c.holdCogs!=null?pct(Math.max(0,c.holdCogs)):'—')+'</b><span>Rise to hold today\'s COGS % (ignores wages)</span></div><div class="stat"><b>'+peso(c.dCost)+'</b><span>Extra cost per month</span></div></div>';
+  const hk='<h2>How much volume can you lose?</h2><div class="scroll"><table class="tbl"><thead><tr><th>Average price rise</th><th class="r">Profit if no guests leave</th><th class="r">Guests you can lose and still match today\'s profit</th></tr></thead><tbody>'+
+    c.hikes.map(h=>'<tr><td>'+(h.isReq?'<b>'+pct(h.h)+'</b> (holds profit)':pct(h.h,0))+'</td><td class="r">'+peso(h.profit)+'</td><td class="r">'+(h.tol==null?'—':h.tol<0?'cannot recover':pct(h.tol))+'</td></tr>').join('')+'</tbody></table></div><p class="help">Assumes staff cost is fixed and ingredient cost scales with guests. Tolerance of 0% means the rise only breaks even if nobody leaves.</p>';
+  const items=c.hasItems&&c.rowsItem.length?'<h2>Item prices</h2><div class="scroll"><table class="tbl"><thead><tr><th>Item</th><th class="r">Price</th><th class="r">Cost</th><th class="r">Cost %</th><th class="r">Cost % after</th><th class="r">Price to hold cost %</th></tr></thead><tbody>'+
+    c.rowsItem.map(r=>'<tr><td>'+esc(r.name)+'<div class="help">'+esc(r.cat)+'</div></td><td class="r">'+peso(r.price)+'</td><td class="r">'+peso(r.cost)+'</td><td class="r">'+pct(r.costPct,0)+'</td><td class="r">'+pct(r.newPct,0)+'</td><td class="r">'+(r.s?peso(r.newPrice)+' ('+pct(r.newPrice/r.price-1,0)+')':'no change')+'</td></tr>').join('')+'</tbody></table></div><p class="help">Rounded up to the next ₱5. Check against local price points before applying.</p>':'';
+  return'<div class="verdict">'+esc(verdict)+'</div>'+sum+need+hk+items;
+}
+REPORTS.shock=(b,p,D)=>{
+  const sh=S.ui.shock,M=D.M,it=itemsOf(p).filter(i=>i.cost!=null&&i.units>0&&i.price>0);
+  const cats=[...new Set(it.map(i=>i.cat))],useCats=cats.length>0&&M.costCover>=.5;
+  const inputs=(useCats?cats.map(c=>'<div class="field"><label for="sh-'+c+'">'+esc(c)+' cost change (%)</label><input type="text" inputmode="decimal" id="sh-'+c+'" data-shock="cat" data-cat="'+esc(c)+'" value="'+esc(sh.cat[c]||'')+'" placeholder="0"></div>').join(''):
+    '<div class="field"><label for="sh-all">All ingredient costs change (%)</label><input type="text" inputmode="decimal" id="sh-all" data-shock="all" value="'+esc(sh.all)+'" placeholder="0"><div class="help">Add menu items with recipe costs to set this by category.</div></div>')+
+    '<div class="field"><label for="sh-wage">Staff cost change (%)</label><input type="text" inputmode="decimal" id="sh-wage" data-shock="wage" value="'+esc(sh.wage)+'" placeholder="0"><div class="help">Region IX minimum wage: ₱'+REF.wages.small+' (1–9 workers) or ₱'+REF.wages.large+' (10+) per day since '+REF.wages.effective+'.</div></div>';
+  return'<div class="panel no-print"><h2>Cost changes to test</h2><div class="grid g3">'+inputs+'</div><div class="row"><button data-act="coffeePreset">Apply coffee outlook (+'+REF.market.coffeePreset+'% on coffee)</button><button data-act="clearShock">Clear</button></div><p class="help">Outlook: '+esc(REF.market.value)+' ('+esc(REF.market.src)+').</p></div><div id="shock-out">'+shockOut(b,p,D)+'</div>';
+};
+
+function taxOut(b,p,D){
+  const M=D.M,o=S.ui.taxOver,gross=num(o.gross)!=null?num(o.gross):M.sales*12,exp=num(o.exp)!=null?num(o.exp):M.opCosts*12;
+  const T=taxCompare(gross,exp,!!b.settings.mixedIncome);
+  const base=gross>0?gross:1,op=gross-exp;
+  const cur=T.rows.find(r=>r.key===M.taxRegime)||T.rows[0],save=cur.tax-T.best.tax;
+  const verdict=T.over?'Annual sales above ₱3,000,000 would require VAT registration; the options below are indicative only.':
+    'On these figures "'+T.best.label+'" is the lowest-tax option at about '+peso(T.best.tax)+' a year'+(T.best.key!==cur.key&&save>0?', saving about '+peso(save)+' against your current choice.':'.');
+  const rows=T.rows.map(r=>'<tr><td>'+(r.key===T.best.key?'<b>':'')+esc(r.label)+(r.key===T.best.key?'</b> '+chip('Lowest','good'):'')+(r.key===M.taxRegime?' '+chip('Current'):'')+'<div class="help">'+esc(r.note)+'</div></td><td class="r">'+(r.avail?peso(r.tax):'not available')+'</td><td class="r">'+(r.avail?peso(r.tax/12):'—')+'</td><td class="r">'+(r.avail?pct(r.tax/base):'—')+'</td><td class="r">'+(r.avail&&op>0?pct(r.tax/op):'—')+'</td></tr>').join('');
+  return'<div class="verdict">'+esc(verdict)+'</div><div class="scroll"><table class="tbl"><thead><tr><th>Option</th><th class="r">Per year</th><th class="r">Per month</th><th class="r">% of sales</th><th class="r">% of operating profit</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<p class="help">Based on annual gross '+peso(gross)+' and deductible operating costs '+peso(exp)+'. Owner pay is not deductible for a sole proprietor. Graduated rates here use business income only; if you earn a salary elsewhere, ask your accountant to combine them.</p>'+
+    '<h2>Points to check</h2><ul><li>The 8% option cannot deduct expenses, so it tends to cost more when margins are thin.</li><li>The choice is made on the first-quarter income tax return, so decide before filing it.</li><li>BMBE registration (small enterprises with assets up to ₱3,000,000 excluding land) can exempt income tax but cannot be combined with the 8% option. Verify eligibility.</li></ul>';
+}
+REPORTS.tax=(b,p,D)=>{
+  const o=S.ui.taxOver;
+  return'<div class="panel no-print"><h2>Annual figures</h2><p class="help">By default one month is multiplied by 12. If your sales are seasonal, enter the annual figures you expect.</p><div class="grid g2"><div class="field"><label for="to-gross">Annual gross sales (₱)</label><input type="text" inputmode="decimal" id="to-gross" data-taxover="gross" value="'+esc(o.gross)+'" placeholder="'+Math.round(D.M.sales*12)+'"></div><div class="field"><label for="to-exp">Annual deductible costs (₱)</label><input type="text" inputmode="decimal" id="to-exp" data-taxover="exp" value="'+esc(o.exp)+'" placeholder="'+Math.round(D.M.opCosts*12)+'"></div></div></div><div id="tax-out">'+taxOut(b,p,D)+'</div>'+'<h2>Diagnosis</h2>'+findingsTable(D,'tax');
+};
+
+function scatter(menu){
+  const W=560,H=300,L=52,R=14,T=14,B=40,pw=W-L-R,ph=H-T-B;
+  const maxX=Math.max(...menu.rows.map(r=>r.cm),menu.avgCM)*1.15,maxY=Math.max(...menu.rows.map(r=>r.units),menu.thrUnits)*1.15;
+  const x=v=>L+v/maxX*pw,y=v=>T+ph-v/maxY*ph;
+  const col={Star:'var(--good)',Plowhorse:'var(--watch)',Puzzle:'var(--accent)',Dog:'var(--bad)'};
+  const dots=menu.rows.map(r=>'<g><circle cx="'+x(r.cm).toFixed(1)+'" cy="'+y(r.units).toFixed(1)+'" r="6" fill="'+col[r.cls]+'" fill-opacity=".85"><title>'+esc(r.name)+': '+r.cls+', '+peso(r.cm)+' per unit, '+r.units+' sold</title></circle><text x="'+(x(r.cm)+8).toFixed(1)+'" y="'+(y(r.units)+4).toFixed(1)+'" font-size="10" fill="var(--ink)">'+esc(r.name.length>14?r.name.slice(0,13)+'…':r.name)+'</text></g>').join('');
+  return'<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Menu items plotted by contribution per unit and units sold" style="max-width:640px;background:var(--surface);border:1px solid var(--line);border-radius:8px">'+
+    '<line x1="'+x(menu.avgCM)+'" y1="'+T+'" x2="'+x(menu.avgCM)+'" y2="'+(T+ph)+'" stroke="var(--muted)" stroke-dasharray="4 3"/><line x1="'+L+'" y1="'+y(menu.thrUnits)+'" x2="'+(L+pw)+'" y2="'+y(menu.thrUnits)+'" stroke="var(--muted)" stroke-dasharray="4 3"/>'+
+    '<rect x="'+L+'" y="'+T+'" width="'+pw+'" height="'+ph+'" fill="none" stroke="var(--line)"/>'+
+    '<text x="'+(L+6)+'" y="'+(T+14)+'" font-size="11" fill="var(--muted)">Plowhorses</text><text x="'+(L+pw-6)+'" y="'+(T+14)+'" font-size="11" fill="var(--muted)" text-anchor="end">Stars</text><text x="'+(L+6)+'" y="'+(T+ph-6)+'" font-size="11" fill="var(--muted)">Dogs</text><text x="'+(L+pw-6)+'" y="'+(T+ph-6)+'" font-size="11" fill="var(--muted)" text-anchor="end">Puzzles</text>'+
+    dots+'<text x="'+(L+pw/2)+'" y="'+(H-8)+'" font-size="11" fill="var(--muted)" text-anchor="middle">Contribution per unit (₱), dashed line is the weighted average</text><text transform="rotate(-90 14 '+(T+ph/2)+')" x="14" y="'+(T+ph/2)+'" font-size="11" fill="var(--muted)" text-anchor="middle">Units sold</text></svg>';
+}
+REPORTS.menu=(b,p,D)=>{
+  const m=D.menu;if(!m.ok)return'<p>At least three items need a price, recipe cost and units sold.</p>';
+  const cnt=c=>m.by(c).length;
+  const verdict=cnt('Star')+' stars, '+cnt('Plowhorse')+' plowhorses, '+cnt('Puzzle')+' puzzles and '+cnt('Dog')+' dogs. Stars carry '+pct(m.cmShare('Star'),0)+' of contribution; plowhorses are '+pct(m.unitShare('Plowhorse'),0)+' of units but '+pct(m.cmShare('Plowhorse'),0)+' of contribution.';
+  const adv={Star:'Protect and feature prominently.',Plowhorse:'Raise price slightly, trim portion or cost, or bundle with a high-margin item.',Puzzle:'Promote, rename or have staff suggest it.',Dog:'Try one fix; remove if nothing improves.'};
+  const rows=[...m.rows].sort((a,c)=>c.totCM-a.totCM).map(r=>'<tr><td>'+esc(r.name)+'<div class="help">'+esc(r.cat)+'</div></td><td><b>'+r.cls+'</b></td><td class="r">'+peso(r.price)+'</td><td class="r">'+pct(r.costPct,0)+'</td><td class="r">'+peso(r.cm)+'</td><td class="r">'+r.units+' ('+pct(r.mix,0)+')</td><td class="r">'+peso(r.totCM)+'</td><td>'+esc(adv[r.cls])+'</td></tr>').join('');
+  return'<div class="verdict">'+esc(verdict)+'</div>'+scatter(m)+
+    '<p class="help">Popular means at least '+pct(m.thr,1)+' of units (70% of an equal share of '+m.N+' items). Margin is high if contribution per unit is at least the weighted average of '+peso(m.avgCM)+'. Total contribution '+peso(m.TCM)+'.</p>'+
+    '<h2>Items by total contribution</h2><div class="scroll"><table class="tbl"><thead><tr><th>Item</th><th>Class</th><th class="r">Price</th><th class="r">Cost %</th><th class="r">Per unit</th><th class="r">Units (mix)</th><th class="r">Total</th><th>Suggested move</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<h2>Diagnosis</h2>'+findingsTable(D,'menu')+'<h2>Next actions, ranked</h2>'+actionsTable(D,'menu');
+};
+
+/* =========================================================
+   EVENTS
+   ========================================================= */
+function act(a,t){
+  const b=curBiz(),p=b?curPeriod(b):null;
+  switch(a){
+    case'tab':S.ui.tab=t.dataset.v;S.ui.report=null;render();window.scrollTo(0,0);break;
+    case'openReport':S.ui.report=t.dataset.id;render();window.scrollTo(0,0);break;
+    case'back':S.ui.report=null;render();break;
+    case'goData':S.ui.tab='data';S.ui.report=null;render();window.scrollTo(0,0);break;
+    case'print':window.print();break;
+    case'mclose':closeModal();break;
+    case'mok':if(S.modalOk&&S.modalOk($('#modal-root'))!==false)closeModal();break;
+    case'newBiz':{
+      const parents=S.index.ids.filter(id=>S.biz[id].type!=='popup').map(id=>'<option value="'+id+'">'+esc(S.biz[id].name)+'</option>').join('');
+      modal('New business','<div class="field"><label for="nb-name">Name</label><input type="text" id="nb-name" autocomplete="off"></div><div class="field"><label for="nb-type">Type</label><select id="nb-type"><option value="cafe">Cafe</option><option value="icecream">Ice cream shop</option><option value="popup">Pop-up or event</option><option value="other">Other</option></select></div>'+
+        (parents?'<div class="field"><label for="nb-par">Parent business (pop-ups only)</label><select id="nb-par"><option value="">None</option>'+parents+'</select><div class="help">A pop-up is its own workspace linked to the business it came from.</div></div>':''),
+        root=>{const name=$('#nb-name',root).value.trim();if(!name){toast('Enter a name');return false}
+          const type=$('#nb-type',root).value,par=$('#nb-par',root)?$('#nb-par',root).value:'';
+          const nb=newBiz(name,type,type==='popup'?par:'');S.biz[nb.id]=nb;S.index.ids.push(nb.id);S.index.active=nb.id;saveBiz(nb);saveIndex();S.ui.tab='data';S.ui.report=null;render();toast('Created '+name)},'Create');break}
+    case'renameBiz':{const x=S.biz[t.dataset.id];modal('Rename business','<div class="field"><label for="rb">Name</label><input type="text" id="rb" value="'+esc(x.name)+'"></div>',root=>{const n=$('#rb',root).value.trim();if(!n)return false;x.name=n;saveBiz(x);render()});break}
+    case'delBiz':{const x=S.biz[t.dataset.id];modal('Delete '+x.name+'?','<p>This permanently deletes all periods and menu data for this business from this browser. Back it up first if you may need it.</p>',()=>{
+      S.index.ids=S.index.ids.filter(i=>i!==x.id);delete S.biz[x.id];store.del('ca:biz:'+x.id);
+      Object.values(S.biz).forEach(o=>{if(o.parentId===x.id){o.parentId=null;saveBiz(o)}});
+      if(S.index.active===x.id)S.index.active=S.index.ids[0]||null;saveIndex();S.ui.report=null;render()},'Delete');break}
+    case'switchBiz':S.index.active=t.dataset.id;saveIndex();S.ui.tab='reports';S.ui.report=null;render();break;
+    case'newPeriod':{const last=sortedPeriods(b).slice(-1)[0];
+      modal('New period','<div class="field"><label for="np-m">Month</label><input type="month" id="np-m" value="'+nextMonth(last.month)+'"></div><div class="field"><label for="np-l">Label (optional, for example an event name)</label><input type="text" id="np-l"></div><div class="field"><label><input type="checkbox" id="np-c">Copy this period\'s figures as a starting point</label><div class="help">Menu items are always copied with units reset to zero.</div></div>',root=>{
+        const m=$('#np-m',root).value;if(!/^\d{4}-\d{2}$/.test(m)){toast('Choose a month');return false}
+        const np=newPeriod(m,$('#np-l',root).value.trim());
+        np.items=p.items.map(i=>({...i,id:'i'+uid(),units:''}));
+        if($('#np-c',root).checked){Object.keys(p.fields).forEach(k=>{if(k!=='operatingDays')np.fields[k]=p.fields[k]})}
+        b.periods[np.id]=np;b.activePeriod=np.id;saveBiz(b);S.ui.report=null;render();toast('Period added')},'Add period');break}
+    case'delPeriod':{if(Object.keys(b.periods).length<2){toast('A business needs at least one period');break}
+      modal('Delete this period?','<p>'+esc(periodLabel(p))+' and its menu data will be removed.</p>',()=>{delete b.periods[p.id];b.activePeriod=sortedPeriods(b).slice(-1)[0].id;saveBiz(b);render()},'Delete');break}
+    case'addItem':p.items.push({id:'i'+uid(),name:'',cat:'Coffee',price:'',cost:'',units:''});saveBiz(b);render();{const rows=document.querySelectorAll('#items-body tr');const last=rows[rows.length-1];if(last)last.querySelector('input').focus()}break;
+    case'delItem':p.items.splice(+t.dataset.i,1);saveBiz(b);render();break;
+    case'pickCsv':$('#file-csv').click();break;
+    case'pickBackup':$('#file-backup').click();break;
+    case'exportCsv':{const lines=[['name','category','price','cost','units']].concat(p.items.map(i=>[i.name,i.cat,i.price,i.cost,i.units]));download((b.name+'-menu-'+p.month+'.csv').replace(/\s+/g,'-'),'\uFEFF'+lines.map(r=>r.map(csvCell).join(',')).join('\r\n'));break}
+    case'template':download('menu-template.csv','\uFEFFname,category,price,cost,units\r\n');break;
+    case'fillFromMenu':{const M=metrics(b,p);if(!(M.menuSales>0)){toast('Add item prices and units first');break}p.fields.grossSales=String(Math.round(M.menuSales));delete p.assumed.grossSales;saveBiz(b);toast('Gross sales set to '+peso(M.menuSales)+'. Edit it if you had discounts.');break}
+    case'resetBench':S.bench={};store.del('ca:bench');render();break;
+    case'coffeePreset':S.ui.shock.cat=S.ui.shock.cat||{};S.ui.shock.cat.Coffee=String(REF.market.coffeePreset);if(!S.ui.shock.all)S.ui.shock.all=String(REF.market.coffeePreset);render();break;
+    case'clearShock':S.ui.shock={cat:{},all:'',wage:''};render();break;
+    case'exportBiz':exportData([b.id]);break;
+    case'exportAll':exportData(S.index.ids);break;
+  }
+}
+async function saveFile(name,text,mime){
+  try{
+    if(window.matchMedia&&matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.share){
+      const f=new File([text],name,{type:mime});
+      if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return true}
+    }
+  }catch(e){if(e&&e.name==='AbortError')return false}
+  download(name,text,mime);return true;
+}
+async function exportData(ids){
+  const payload={app:'cafe-analyst',version:1,exported:new Date().toISOString(),businesses:ids.map(id=>S.biz[id]),bench:S.bench};
+  const ok=await saveFile('cafe-analyst-backup-'+localDate()+'.txt',JSON.stringify(payload),'text/plain');
+  if(ok){store.set('ca:lastBackup',Date.now());const el=$('#last-backup');if(el)el.textContent=backupText()}
+}
+function backupText(){const t=store.get('ca:lastBackup');if(!t)return'No backup yet.';const d=Math.floor((Date.now()-t)/864e5);return'Last backup: '+new Date(t).toLocaleDateString('en-PH',{dateStyle:'medium'})+(d>30?' (over 30 days ago, back up again).':'.')}
+const SAFE_ID=/^[A-Za-z0-9_-]{1,40}$/;
+function sanitizeBiz(x){
+  if(!x||typeof x!=='object'||!SAFE_ID.test(String(x.id))||!x.periods||typeof x.periods!=='object')return null;
+  const periods={};
+  for(const q of Object.values(x.periods)){
+    if(!q||!SAFE_ID.test(String(q.id))||!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(q.month)))continue;
+    const fields={};for(const [k,v] of Object.entries(q.fields||{}))if(FLABEL[k])fields[k]=String(v==null?'':v);
+    const items=(Array.isArray(q.items)?q.items:[]).map(i=>({id:SAFE_ID.test(String(i&&i.id))?i.id:'i'+uid(),name:String((i&&i.name)||'').slice(0,120),cat:CATS.includes(i&&i.cat)?i.cat:'Other',price:String((i&&i.price)==null?'':i.price),cost:String((i&&i.cost)==null?'':i.cost),units:String((i&&i.units)==null?'':i.units)}));
+    periods[q.id]={id:q.id,month:q.month,label:String(q.label||'').slice(0,80),fields,items,assumed:(q.assumed&&typeof q.assumed==='object')?q.assumed:{},createdAt:Number(q.createdAt)||Date.now()};
+  }
+  const ids=Object.keys(periods);if(!ids.length)return null;
+  const st=x.settings||{};
+  return{id:x.id,name:String(x.name||'Business').slice(0,80),type:['cafe','icecream','popup','other'].includes(x.type)?x.type:'cafe',parentId:SAFE_ID.test(String(x.parentId))?x.parentId:null,createdAt:Number(x.createdAt)||Date.now(),
+    activePeriod:periods[x.activePeriod]?x.activePeriod:ids[0],periods,
+    settings:{taxRegime:['8pct','grad_item','grad_osd','unsure'].includes(st.taxRegime)?st.taxRegime:'8pct',mixedIncome:!!st.mixedIncome,laborFixed:st.laborFixed!==false}};
+}
+function restoreData(text){
+  let d;try{d=JSON.parse(text)}catch(e){toast('That file is not a Cafe Analyst backup');return}
+  if(!d||d.app!=='cafe-analyst'||!Array.isArray(d.businesses)){toast('That file is not a Cafe Analyst backup');return}
+  let n=0;d.businesses.forEach(raw=>{const x=sanitizeBiz(raw);if(!x)return;S.biz[x.id]=x;if(!S.index.ids.includes(x.id))S.index.ids.push(x.id);saveBiz(x);n++});
+  if(!n){toast('No usable businesses found in that file');return}
+  if(d.bench&&Object.keys(S.bench).length===0){S.bench=d.bench;store.set('ca:bench',S.bench)}
+  if(!S.biz[S.index.active])S.index.active=S.index.ids[0]||null;saveIndex();render();toast('Restored '+n+' business(es)');
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(t){e.preventDefault();act(t.dataset.act,t)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.modalOk)closeModal();if(e.key==='Enter'&&S.modalOk&&e.target.matches('#modal-root input[type=text]')){e.preventDefault();act('mok')}});
+document.addEventListener('change',e=>{
+  const t=e.target,b=curBiz();
+  if(t.dataset.sel==='biz'){S.index.active=t.value;saveIndex();S.ui.report=null;render();return}
+  if(t.dataset.sel==='period'){b.activePeriod=t.value;saveBiz(b);S.ui.report=null;render();return}
+  if(t.dataset.set){const k=t.dataset.set;
+    if(k==='mixedIncome')b.settings.mixedIncome=t.checked;
+    else if(k==='laborFixed')b.settings.laborFixed=t.value==='fixed';
+    else b.settings[k]=t.value;
+    saveBiz(b);if(S.ui.tab==='data'){const r=$('#ready');if(r)r.innerHTML=readyHtml(b,curPeriod(b))}else render();return}
+  if(t.dataset.item==='cat'){const p=curPeriod(b);p.items[+t.dataset.i].cat=t.value;saveSoon();return}
+  if(t.id==='file-csv'&&t.files[0]){const f=t.files[0],r=new FileReader(),mode=(document.querySelector('input[name=imode]:checked')||{}).value||'replace';
+    r.onload=()=>{const p=curPeriod(b),res=importCSV(String(r.result),p,mode);if(res.error){toast(res.error)}else{saveBiz(b);render();toast('Imported: '+res.added+' new, '+res.updated+' updated'+(res.skipped?', '+res.skipped+' skipped':''))}};r.readAsText(f);t.value='';return}
+  if(t.id==='file-backup'&&t.files[0]){const r=new FileReader();r.onload=()=>restoreData(String(r.result));r.readAsText(t.files[0]);t.value=''}
+});
+document.addEventListener('input',e=>{
+  const t=e.target,b=curBiz();if(!b)return;const p=curPeriod(b);
+  if(t.dataset.field){const k=t.dataset.field;p.fields[k]=t.value;if(p.assumed&&p.assumed[k]){delete p.assumed[k];const a=$('#as-'+k);if(a)a.remove()}saveSoon();const r=$('#ready');if(r)r.innerHTML=readyHtml(b,p);return}
+  if(t.dataset.item&&t.dataset.item!=='cat'){p.items[+t.dataset.i][t.dataset.item]=t.value;saveSoon();const m=$('#menu-totals');if(m)m.textContent=menuTotals(p);return}
+  if(t.dataset.scn){S.ui.scn[t.dataset.scn]=t.value;const o=$('#scn-out');if(o)o.innerHTML=scenarioOut(b,p,analyze(b,p));return}
+  if(t.dataset.shock){if(t.dataset.shock==='cat'){S.ui.shock.cat[t.dataset.cat]=t.value}else S.ui.shock[t.dataset.shock]=t.value;const o=$('#shock-out');if(o)o.innerHTML=shockOut(b,p,analyze(b,p));return}
+  if(t.dataset.taxover){S.ui.taxOver[t.dataset.taxover]=t.value;const o=$('#tax-out');if(o)o.innerHTML=taxOut(b,p,analyze(b,p));return}
+  if(t.dataset.bench){const k=t.dataset.bench,v=num(t.value);if(v==null)return;S.bench[k]=S.bench[k]||{};S.bench[k][t.dataset.which]=v/100;store.set('ca:bench',S.bench)}
+});
+
+let PERSIST=null;
+function persistNote(){return PERSIST===true?'Storage protection: granted. The browser will not clear this data automatically.':PERSIST===false?'Storage protection: not granted. Install the app to the home screen and keep regular backups.':'Storage protection: checking.'}
+function askPersist(){
+  if(!(navigator.storage&&navigator.storage.persist))return;
+  navigator.storage.persisted().then(v=>v?true:navigator.storage.persist()).then(v=>{PERSIST=!!v;const el=$('#persist-note');if(el)el.textContent=persistNote()}).catch(()=>{});
+}
+/* ---------- init ---------- */
+load();render();askPersist();
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>
