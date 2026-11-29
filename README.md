@@ -69,6 +69,13 @@ The template can be downloaded from the POS import tab.
 
 Open it once online. After that it works offline.
 
+## Layout and accessibility
+
+- Wide screens get a sidebar; phones get a compact top bar and a bottom tab bar within thumb reach.
+- Light and dark themes follow the device setting. Animations are short and switch off when the device asks for reduced motion.
+- Money fields show thousands separators when you leave the field. The status bar under Data shows when changes are saved.
+- Long tables turn into stacked cards on phones. Text colors meet WCAG AA contrast in both themes.
+
 ## Updating
 
 1. Edit the files and commit.

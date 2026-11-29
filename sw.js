@@ -1,7 +1,7 @@
 /* Cafe Analyst offline cache and Android "share to app" receiver.
    Bump CACHE (and APP_VERSION in index.html) whenever you publish a new version.
    Pages are network first so updates show up; the cache is the offline fallback. */
-const CACHE='cafe-analyst-1.3.0',SHARE='cafe-analyst-share';
+const CACHE='cafe-analyst-1.4.0',SHARE='cafe-analyst-share';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('cafe-analyst-')&&k!==CACHE&&k!==SHARE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

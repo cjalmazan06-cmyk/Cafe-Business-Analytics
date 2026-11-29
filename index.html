@@ -14,107 +14,289 @@
 <title>Cafe Analyst</title>
 <style>
 :root{
-  --bg:#f6f7f5;--surface:#fff;--ink:#1c2321;--muted:#5b6661;--line:#dce1de;--soft:#eef1ef;
-  --accent:#2b4a7d;--accent-ink:#fff;
-  --good:#23744a;--watch:#9a6300;--bad:#b3322b;
-  --good-bg:#e4f2ea;--watch-bg:#faf0d9;--bad-bg:#f8e4e2;
+  --bg:#f4f5f3;--surface:#fff;--ink:#151b19;--muted:#5e6a65;--faint:#63706a;--line:#e3e7e4;--line2:#cfd6d2;--soft:#eef1ef;
+  --accent:#25407a;--accent-ink:#fff;--accent-soft:#e8edf7;--ring:rgba(37,64,122,.28);
+  --good:#1f7a4d;--watch:#8f5c00;--bad:#b3322b;--good-bg:#e5f3ec;--watch-bg:#fbf1da;--bad-bg:#f9e6e3;
+  --r-sm:10px;--r-md:14px;--r-lg:20px;--ease:cubic-bezier(.2,.7,.2,1);
   color-scheme:light dark;
 }
 @media (prefers-color-scheme:dark){
-  :root{--bg:#121615;--surface:#1b2120;--ink:#e9eeec;--muted:#9aa6a1;--line:#2f3836;--soft:#232a28;
-    --accent:#8fb0e6;--accent-ink:#0f1a2e;--good:#6fcf97;--watch:#e8b04a;--bad:#f0877f;
-    --good-bg:#1c3326;--watch-bg:#392d12;--bad-bg:#3a1f1d}
+  :root{--bg:#0e1211;--surface:#161b19;--ink:#eaefed;--muted:#9aa6a1;--faint:#85938c;--line:#262e2b;--line2:#36403c;--soft:#1d2321;
+    --accent:#8fb0ea;--accent-ink:#0d1a33;--accent-soft:#18253f;--ring:rgba(143,176,234,.38);
+    --good:#6fcf97;--watch:#e8b04a;--bad:#f0877f;--good-bg:#173023;--watch-bg:#35290f;--bad-bg:#37201d}
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;
-  padding-bottom:env(safe-area-inset-bottom)}
-h1,h2,h3{line-height:1.25;margin:0 0 .5rem;font-weight:650}
-h1{font-size:1.4rem}h2{font-size:1.1rem}h3{font-size:.98rem;color:var(--muted);font-weight:600}
-p{margin:.4rem 0 .8rem}
-.muted{color:var(--muted)}
-.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
-header.top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding:calc(8px + env(safe-area-inset-top)) 0 0}
-.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-bottom:8px}
-.brand{font-weight:700;font-size:1.05rem;margin-right:auto}
-.bar select{width:auto;max-width:46vw}
-nav.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
-nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 12px;min-height:44px;color:var(--muted);font-weight:600;white-space:nowrap}
-nav.tabs button[aria-current=page]{color:var(--ink);border-bottom-color:var(--accent)}
-main{padding:20px 0 60px}
-select,input[type=text],input[type=month],textarea{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);width:100%;font:inherit}
-input[type=checkbox]{width:20px;height:20px;vertical-align:-4px;margin-right:6px}
-button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:8px 14px;cursor:pointer}
-button:hover{border-color:var(--accent)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI Variable Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:var(--accent-soft)}
+h1,h2,h3{margin:0 0 .4rem;line-height:1.18}
+h1{font-size:1.75rem;font-weight:650;letter-spacing:-.022em}
+h2{font-size:1.06rem;font-weight:650;letter-spacing:-.008em}
+h3{font-size:.86rem;font-weight:600;color:var(--muted)}
+p{margin:.4rem 0 .9rem}
+ul,ol{margin:.4rem 0 .9rem;padding-left:1.2rem}li{margin:.2rem 0}
+.muted{color:var(--muted)}.sub{color:var(--muted);margin:.2rem 0 0}
+.center{text-align:center;justify-content:center}
+/* ---------- shell ---------- */
+.app{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100vh}
+.content{min-width:0}
+main{max-width:920px;margin:0 auto;padding:40px 40px 96px}
+main.enter{animation:enter .2s var(--ease)}
+.side{position:sticky;top:0;height:100vh;overflow:auto;padding:24px 16px 18px;border-right:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;gap:22px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:1.02rem;letter-spacing:-.01em;padding:0 8px}
+.brand .mark{width:28px;height:28px;flex:none}
+.brand.big{padding:0;font-size:1.15rem;margin-bottom:34px}.brand.big .mark{width:34px;height:34px}
+.sw{display:flex;flex-direction:column;gap:12px}
+.swl{display:flex;flex-direction:column;gap:5px}
+.swl>span{font-size:.78rem;color:var(--muted);font-weight:550;padding-left:2px}
+.swp{display:flex;gap:6px}.swp select{flex:1;min-width:0}
+.swp button{flex:none;min-width:44px;padding:0}
+.side nav{display:flex;flex-direction:column;gap:2px}
+.ngroup{font-size:.78rem;color:var(--faint);font-weight:550;padding:14px 12px 6px}
+.ngroup:first-child{padding-top:0}
+button.nav{display:flex;align-items:center;gap:12px;width:100%;justify-content:flex-start;border:0;background:none;color:var(--muted);padding:0 12px;border-radius:var(--r-sm);font-weight:550}
+button.nav:hover{background:var(--soft);color:var(--ink)}
+button.nav[aria-current=page]{background:var(--accent-soft);color:var(--accent)}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:2px;font-size:.78rem;color:var(--faint);padding:0 8px}
+.mbar,.tabbar{display:none}
+.banner{margin:16px 40px 0;padding:12px 16px;border-radius:var(--r-sm);background:var(--watch-bg);color:var(--watch);font-size:.9rem}
+/* ---------- page header ---------- */
+.phead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:26px}
+.pact{display:flex;align-items:center;gap:10px;flex-wrap:wrap;position:relative}
+.savestate{position:absolute;right:0;top:100%;margin-top:6px;font-size:.82rem;color:var(--muted);white-space:nowrap;opacity:0;transition:opacity .2s}
+.savestate.on{opacity:1}
+/* ---------- controls ---------- */
+select,input[type=text],input[type=month],textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line2);border-radius:var(--r-sm);background:var(--surface);color:var(--ink);font:inherit;transition:border-color .15s,box-shadow .15s}
+select{appearance:none;-webkit-appearance:none;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238a948f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;text-overflow:ellipsis}
+textarea{resize:vertical;min-height:84px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--ring)}
+input::placeholder,textarea::placeholder{color:var(--faint)}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;vertical-align:-4px;margin-right:8px;accent-color:var(--accent)}
+button{font:inherit;font-weight:550;color:var(--ink);background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-sm);min-height:44px;padding:0 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,border-color .15s,transform .08s,filter .15s}
+button:hover{background:var(--soft);border-color:var(--faint)}
+button:active{transform:scale(.985)}
 button.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button.pri:hover{filter:brightness(1.1);background:var(--accent)}
+button.sm{min-height:36px;padding:0 12px;font-size:.9rem}
+button.lg{min-height:52px;padding:0 28px;font-size:1rem}
 button.danger{color:var(--bad)}
-button.sm{min-height:36px;padding:4px 10px}
-:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.grid{display:grid;gap:12px}
-.g2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
-.g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
-.panel.flat{border-style:dashed;background:transparent}
-.field{margin-bottom:14px}
-.field label{display:block;font-weight:600;margin-bottom:4px}
-.unit{color:var(--muted);font-weight:400;margin-left:4px}
-.help{font-size:.85rem;color:var(--muted);margin-top:3px}
-.badge{display:inline-block;font-size:.75rem;padding:1px 7px;border-radius:10px;background:var(--soft);color:var(--muted);margin-right:4px}
+button.link{border:0;background:none;min-height:0;padding:0 2px;color:var(--accent);display:inline;text-decoration:underline;text-underline-offset:3px}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ic{flex:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+/* ---------- surfaces ---------- */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:22px 24px;margin-bottom:18px}
+.panel>h2:first-child{margin-bottom:10px}
+.panel.flat{background:transparent}
+.scroll{overflow-x:auto;margin:0 -4px;padding:0 4px}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;margin-bottom:26px}
+.gh{margin:30px 0 10px;padding-left:2px}
+.rrow{display:flex;align-items:center;gap:14px;width:100%;min-height:68px;padding:14px 18px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left;justify-content:flex-start;font-weight:400}
+.rrow:last-child{border-bottom:0}
+.rrow:hover{background:var(--soft)}.rrow:active{transform:none;background:var(--accent-soft)}
+.rrow .ic{color:var(--faint);margin-left:auto}
+.rr-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.rr-t{font-weight:600}.rr-d{color:var(--muted);font-size:.9rem}
+.rr-need{color:var(--watch);font-size:.86rem;font-weight:550;margin-top:2px}
+.brow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brow:last-child{border-bottom:0}
+.feature{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:22px 24px;border:1px solid var(--accent);background:var(--accent-soft);border-radius:var(--r-lg);margin:4px 0 8px}
+.feature h2{font-size:1.2rem;margin-bottom:4px}.feature p{margin:0;color:var(--muted);max-width:56ch}
+.feature p.rr-need{margin-top:6px}
+.feature button{flex:none}
+/* ---------- statement hero ---------- */
+.hero{padding:4px 0 8px;margin-bottom:26px}
+.hero-label{color:var(--muted);font-weight:550}
+.hero-num{font-size:clamp(2.6rem,7.5vw,4.25rem);line-height:1.02;font-weight:650;letter-spacing:-.04em;margin:8px 0 8px}
+.hero-num.neg{color:var(--bad)}
+.hero-sub{color:var(--muted);margin:0 0 24px}
+.hero-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;border-top:1px solid var(--line2)}
+.hero-stats>div{padding:16px 16px 4px 0}
+.hero-stats>div+div{border-left:1px solid var(--line);padding-left:20px}
+.hero-stats dt{font-size:.84rem;color:var(--muted);font-weight:550}
+.hero-stats dd{margin:2px 0 0;font-size:1.4rem;font-weight:650;letter-spacing:-.02em}
+.hero-stats .note{display:block;font-size:.82rem;color:var(--muted);margin-top:1px;min-height:1.3em}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0}
+.dot.good{background:var(--good)}.dot.watch{background:var(--watch)}.dot.bad{background:var(--bad)}
+.start{padding:6px 0 10px;margin-bottom:12px}
+.steps{list-style:none;padding:0;margin:18px 0;counter-reset:s;display:flex;flex-direction:column;gap:14px;max-width:560px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;column-gap:14px;margin:0}
+.steps li::before{content:counter(s);grid-row:span 2;width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:650;display:flex;align-items:center;justify-content:center;font-size:.9rem}
+.steps li>span{color:var(--muted);font-size:.92rem}
+/* ---------- welcome ---------- */
+.welcomewrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px 20px}
+.welcome{max-width:520px;width:100%}
+.welcome h1{font-size:clamp(2rem,6vw,2.7rem);letter-spacing:-.03em;line-height:1.08;margin-bottom:14px}
+.lead{font-size:1.06rem;color:var(--muted);margin-bottom:6px}
+/* ---------- forms ---------- */
+.frow{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:6px 32px;padding:18px 0;border-bottom:1px solid var(--line);align-items:start}
+.frow:last-child{border-bottom:0;padding-bottom:6px}
+.panel>h2+.frow{padding-top:8px}
+.fl label,.fl b{font-weight:600;display:block}
+.help{font-size:.86rem;color:var(--muted);margin-top:3px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.badge{display:inline-block;font-size:.74rem;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--muted)}
 .badge.assumed{background:var(--watch-bg);color:var(--watch)}
-.chip{display:inline-block;font-size:.8rem;font-weight:600;padding:2px 9px;border-radius:12px;background:var(--soft);color:var(--muted);white-space:nowrap}
-.chip.good{background:var(--good-bg);color:var(--good)}
-.chip.watch{background:var(--watch-bg);color:var(--watch)}
-.chip.bad{background:var(--bad-bg);color:var(--bad)}
-.scroll{overflow-x:auto;margin:0 -2px;padding:0 2px}
-table.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
-.tbl th,.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-.tbl th{font-weight:600;color:var(--muted);font-size:.85rem;white-space:nowrap}
+.badge.fp{background:var(--accent-soft);color:var(--accent)}
+.tags .flag~.srcb{display:none}
+.used{font-size:.78rem;color:var(--faint)}
+.in{position:relative;display:flex;align-items:center}
+.in input{text-align:right}
+.in.has-pre input{padding-left:30px}.in.has-suf input{padding-right:78px}
+.in .pre{position:absolute;left:12px;color:var(--faint);pointer-events:none}
+.in .suf{position:absolute;right:12px;color:var(--faint);font-size:.84rem;pointer-events:none}
+.field{margin-bottom:16px}.field label{display:block;font-weight:600;margin-bottom:5px}
+.unit{color:var(--muted);font-weight:400;margin-left:4px}
+.switch{display:flex;align-items:center;font-weight:500;min-height:44px}
+.rd-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.meter{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:3px;transition:width .4s var(--ease)}
+.need{margin:12px 0 0;padding-left:1.1rem;color:var(--muted);font-size:.9rem}
+.need b{color:var(--ink);font-weight:600}
+details.fold{margin-top:14px}
+details.fold>summary{cursor:pointer;font-weight:600;min-height:36px;display:flex;align-items:center;color:var(--accent);list-style:none}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::after{content:'';width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin-left:10px;margin-top:1px;transition:transform .2s var(--ease)}
+details.fold[open]>summary::after{transform:rotate(45deg)}
+details.fold[open]>summary{margin-bottom:6px}
+/* ---------- drop zone ---------- */
+.drop{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:36px 20px;border:1.5px dashed var(--line2);border-radius:var(--r-lg);background:var(--surface);transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop-ic{width:56px;height:56px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.drop .row{margin-top:12px;justify-content:center}
+/* ---------- tables ---------- */
+table.tbl{width:100%;border-collapse:collapse;font-size:.93rem}
+.tbl th,.tbl td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tbl th{font-weight:600;color:var(--muted);font-size:.84rem;white-space:nowrap;padding-top:8px;padding-bottom:8px}
+.tbl tbody tr:last-child td{border-bottom:0}
 .tbl .r{text-align:right;white-space:nowrap}
-.tbl tr.total td{font-weight:700;border-top:2px solid var(--ink)}
-.tbl td.bar{width:34%;min-width:120px}
-.tbl td.bar i{display:block;height:10px;border-radius:2px;background:var(--accent)}
-.tbl td.bar i.neg{background:var(--bad)}
-.tbl td.bar i.res{background:var(--good)}
-.tbl input,.tbl select{min-height:38px;padding:4px 8px}
-.tbl td.num input{text-align:right;min-width:78px}
-.tbl td.nm input{min-width:150px}
-.stat{padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
-.stat b{display:block;font-size:1.35rem;line-height:1.2}
-.stat span{font-size:.85rem;color:var(--muted)}
-.card{display:flex;flex-direction:column;gap:6px;padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
-.card p{margin:0;color:var(--muted);font-size:.9rem}
-.card .grow{flex:1}
-.card.soon{opacity:.6;border-style:dashed}
-.banner{padding:10px 14px;border-radius:8px;background:var(--watch-bg);color:var(--watch);margin:12px 0;font-size:.9rem}
-.verdict{font-size:1.02rem;padding:12px 14px;border-left:4px solid var(--accent);background:var(--soft);border-radius:0 6px 6px 0;margin:10px 0 16px}
-.rep-head{border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:12px}
-.rep-head h1{margin-bottom:2px}
-.rep h2{margin-top:22px;padding-top:4px}
-.sev{display:inline-block;width:.7rem;height:.7rem;border-radius:50%;margin-right:6px;vertical-align:-1px}
-.sev.high{background:var(--bad)}.sev.watch{background:var(--watch)}.sev.info{background:var(--muted)}
-.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:6vh 12px;z-index:20;overflow:auto}
-.mdl{background:var(--surface);border-radius:10px;max-width:480px;width:100%;padding:18px}
-.mf{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;z-index:30;max-width:90vw}
+.tbl tbody tr:hover td{background:rgba(127,140,134,.06)}
+.tbl tr.total td{font-weight:650;border-top:1px solid var(--ink)}
+.tbl tbody tr.total:last-child td{border-bottom:3px double var(--ink)}
+.walk td{vertical-align:middle}
+.tbl td.bar{width:30%;min-width:110px;vertical-align:middle;background-image:linear-gradient(var(--soft),var(--soft));background-size:calc(100% - 24px) 8px;background-repeat:no-repeat;background-position:12px center}
+.tbl td.bar i{display:block;height:8px;border-radius:4px;background:var(--accent);transition:width .35s var(--ease)}
+.tbl td.bar i.neg{background:var(--bad)}.tbl td.bar i.res{background:var(--good)}
+.tbl input,.tbl select{min-height:40px;padding:6px 10px;border-color:transparent;background:transparent}
+.tbl input:hover,.tbl select:hover{border-color:var(--line2)}
+.tbl input:focus,.tbl select:focus{background:var(--surface)}
+.tbl td.num input{text-align:right;min-width:84px}.tbl td.nm input{min-width:160px}
+.tbl th[scope=row]{color:var(--muted);font-weight:550;white-space:nowrap;font-size:.93rem;padding-top:11px;padding-bottom:11px}
+.tbl tbody tr:last-child th[scope=row]{border-bottom:0}
+.rep .panel h2{margin-top:0}
+/* ---------- reports ---------- */
+.rbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:-8px 0 22px}
+button.back{border:0;background:none;padding:0 8px 0 0;color:var(--muted);min-height:40px}
+button.back:hover{background:none;color:var(--ink)}
+.rep-head{padding-bottom:18px;margin-bottom:22px;border-bottom:1px solid var(--line2)}
+.rep-head h1{font-size:2rem;margin-bottom:4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.rep h2{font-size:1.15rem;margin:38px 0 12px;padding-top:2px}
+.rep h2:first-of-type{margin-top:28px}
+.verdict{font-size:1.14rem;line-height:1.5;font-weight:500;letter-spacing:-.01em;padding:2px 0 2px 18px;border-left:3px solid var(--accent);margin:4px 0 24px;max-width:62ch}
+.stat{padding:16px 18px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)}
+.stat b{display:block;font-size:1.55rem;line-height:1.2;font-weight:650;letter-spacing:-.025em}
+.stat span{font-size:.86rem;color:var(--muted)}
+.chip{display:inline-block;font-size:.78rem;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.chip.good{background:var(--good-bg);color:var(--good)}.chip.watch{background:var(--watch-bg);color:var(--watch)}.chip.bad{background:var(--bad-bg);color:var(--bad)}
+.sev{display:inline-block;width:.6rem;height:.6rem;border-radius:50%;margin-right:8px;vertical-align:0}
+.sev.high{background:var(--bad)}.sev.watch{background:var(--watch)}.sev.info{background:var(--faint)}
+.swot{margin:6px 0 0;padding-left:18px}.swot li{margin-bottom:12px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:var(--soft);padding:1px 6px;border-radius:5px}
+/* ---------- overlays ---------- */
+.ov{position:fixed;inset:0;background:rgba(10,14,12,.46);display:flex;align-items:center;justify-content:center;padding:16px;z-index:30;overflow:auto;animation:fade .16s linear}
+.mdl{background:var(--surface);border-radius:var(--r-lg);max-width:480px;width:100%;padding:24px;box-shadow:0 24px 70px rgba(0,0,0,.28);animation:pop .24s var(--ease)}
+.mdl h2{font-size:1.25rem;margin-bottom:12px}
+.mf{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:40;max-width:min(92vw,520px);box-shadow:0 10px 30px rgba(0,0,0,.25);animation:toast .26s var(--ease)}
+.toast.out{opacity:0;transform:translateX(-50%) translateY(8px);transition:opacity .22s,transform .22s}
+.toast.top{bottom:auto;top:calc(16px + env(safe-area-inset-top))}
+.toast.top.out{transform:translateX(-50%) translateY(-8px)}
 svg text{font-family:inherit}
 .print-only{display:none}
-.drop{border-style:dashed}.drop.over{border-color:var(--accent);background:var(--soft)}
-details{margin-top:12px}summary{cursor:pointer;font-weight:600;min-height:32px}
-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em}
-button:disabled{opacity:.5;cursor:not-allowed}
-.swot{margin:6px 0 0;padding-left:18px}.swot li{margin-bottom:10px}
-textarea{resize:vertical;min-height:80px}
-@media (max-width:560px){.tbl th,.tbl td{padding:6px 6px}.bar select{max-width:100%;flex:1}}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes sheet{from{transform:translateY(100%)}to{transform:none}}
+@keyframes toast{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ---------- phones and small tablets ---------- */
+@media (max-width:879px){
+  .app{display:block}.side{display:none}
+  .mbar{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 16px 4px}
+  .mbar .brand{padding:0}.mbar .brand .mark{width:34px;height:34px}
+  .mbar .sw{flex:1;min-width:0;flex-direction:row;gap:8px}
+  .mbar .swl{flex:1;min-width:0}.mbar .swl>span{display:none}
+  .mbar .swl:last-child{flex:0 0 40%}
+  .mbar .swp button{display:none}
+  main{padding:18px 16px calc(96px + env(safe-area-inset-bottom))}
+  .banner{margin:12px 16px 0}
+  .tabbar{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .tabbar button{flex-direction:column;gap:3px;min-height:52px;padding:6px 0;border:0;background:none;color:var(--faint);font-size:.68rem;font-weight:600;border-radius:var(--r-sm)}
+  .tabbar button[aria-current=page]{color:var(--accent)}
+  .tabbar button:hover{background:none}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+  .toast.top{bottom:auto}
+  h1{font-size:1.5rem}.rep-head h1{font-size:1.6rem}
+  .phead{margin-bottom:20px}
+  .hero-stats{grid-template-columns:1fr 1fr}
+  .hero-stats>div:nth-child(3){border-left:0;padding-left:0}
+  .hero-stats>div:nth-child(n+3){border-top:1px solid var(--line)}
+  .feature{flex-direction:column;align-items:stretch;gap:16px}
+  .panel{padding:18px 18px}
+  .frow{grid-template-columns:1fr;gap:10px}
+  .drop{padding:28px 16px}
+}
+@media (max-width:640px){
+  .ov{align-items:flex-end;padding:0}
+  .mdl{max-width:none;border-radius:var(--r-lg) var(--r-lg) 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom));animation:sheet .28s var(--ease)}
+  .mf button{flex:1}
+  table.kpit thead{display:none}
+  table.kpit,table.kpit tbody{display:block}
+  table.kpit tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 14px;padding:13px 0;border-bottom:1px solid var(--line)}
+  table.kpit tbody tr:last-child{border-bottom:0}
+  table.kpit td{display:block;border:0;padding:0;white-space:normal!important}
+  table.kpit td:nth-child(1){grid-column:1;grid-row:1;font-weight:550}
+  table.kpit td:nth-child(2){grid-column:2;grid-row:1;text-align:right;font-size:1.05rem}
+  table.kpit td:nth-child(3){grid-column:1;grid-row:2;text-align:left;color:var(--muted);font-size:.86rem}
+  table.kpit td:nth-child(3)::before{content:'Previous ';color:var(--faint)}
+  table.kpit td:nth-child(4){grid-column:2;grid-row:2;text-align:right}
+  table.kpit td:nth-child(4) .help{margin-top:2px}
+  table.stack thead{display:none}
+  table.stack,table.stack tbody{display:block}
+  table.stack tr{display:block;padding:14px 0;border-bottom:1px solid var(--line)}
+  table.stack tbody tr:last-child{border-bottom:0}
+  table.stack td{display:block;border:0;padding:3px 0;text-align:left!important;white-space:normal!important}
+  table.stack td::before{content:attr(data-label);display:block;font-size:.76rem;color:var(--muted)}
+  table.stack td:first-child::before{display:none}
+  table.stack td:first-child{font-size:1rem;padding-bottom:6px}
+  table.items thead{display:none}
+  table.items,table.items tbody{display:block}
+  table.items tr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 10px;padding:16px 0;border-bottom:1px solid var(--line)}
+  table.items tbody tr:last-child{border-bottom:0}
+  table.items td{display:block;border:0;padding:0;background:none!important}
+  table.items td::before{content:attr(data-label);display:block;font-size:.76rem;color:var(--muted);margin-bottom:2px}
+  table.items td.nm{grid-column:1/3}table.items td.nm::before,table.items td.del::before{display:none}
+  table.items td[data-label=Category]{grid-column:1/-1}
+  table.items td.del{grid-column:3;grid-row:1;text-align:right;align-self:center}
+  table.items td.num input{text-align:left;min-width:0;border-color:var(--line2)}
+  table.items td.nm input,table.items select{border-color:var(--line2)}
+}
+/* ---------- print ---------- */
 @media print{
-  :root{--bg:#fff;--surface:#fff;--ink:#000;--muted:#444;--line:#bbb;--soft:#f0f0f0;--accent:#1d3557;--good:#14653b;--watch:#7a4d00;--bad:#9b1c14;--good-bg:#e8f4ed;--watch-bg:#fbf1d8;--bad-bg:#f8e4e2}
+  :root{--bg:#fff;--surface:#fff;--ink:#000;--muted:#444;--faint:#666;--line:#ccc;--line2:#aaa;--soft:#f0f0f0;--accent:#1d3557;--accent-soft:#eef2f8;--good:#14653b;--watch:#7a4d00;--bad:#9b1c14;--good-bg:#e8f4ed;--watch-bg:#fbf1d8;--bad-bg:#f8e4e2}
   body{background:#fff;font-size:11pt}
-  header.top,.no-print,.toast{display:none!important}
-  main{padding:0}.wrap{max-width:none;padding:0}
-  .panel{border-color:#ccc;break-inside:avoid}
+  .side,.mbar,.tabbar,.no-print,.toast{display:none!important}
+  .app{display:block}main{padding:0;max-width:none}main.enter{animation:none}
+  .panel,.stat{border-color:#ccc;break-inside:avoid}
   .print-only{display:block}
-  .tbl tr{break-inside:avoid}
-  .rep h2{break-after:avoid}
+  .tbl tr{break-inside:avoid}.rep h2{break-after:avoid}
+  .tbl tbody tr:hover td{background:none}
 }
 </style>
 </head>
@@ -136,9 +318,9 @@ const num=v=>{if(v===''||v==null)return null;const n=Number(String(v).replace(/[
 const z=v=>v==null?0:v;
 const peso=n=>n==null||!Number.isFinite(n)?'—':(n<0?'−':'')+'₱'+Math.abs(Math.round(n)).toLocaleString('en-PH');
 const pct=(n,d=1)=>n==null||!Number.isFinite(n)?'—':(n<0?'−':'')+Math.abs(n*100).toFixed(d)+'%';
-const fix=(n,d=1)=>n==null||!Number.isFinite(n)?'—':n.toLocaleString('en-PH',{maximumFractionDigits:d,minimumFractionDigits:d});
+const fix=(n,d=1)=>n==null||!Number.isFinite(n)?'—':(n<0?'−':'')+Math.abs(n).toLocaleString('en-PH',{maximumFractionDigits:d,minimumFractionDigits:d});
 const uid=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-3);
-const APP_VERSION='1.3.0';
+const APP_VERSION='1.4.0';
 const pad2=n=>String(n).padStart(2,'0');
 const localDate=(d=new Date())=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
 const thisMonth=()=>localDate().slice(0,7);
@@ -228,6 +410,8 @@ const curBiz=()=>S.biz[S.index.active]||null;
 const sortedPeriods=b=>Object.values(b.periods).sort((a,c)=>a.month.localeCompare(c.month)||a.createdAt-c.createdAt);
 const curPeriod=b=>b.periods[b.activePeriod]||sortedPeriods(b).slice(-1)[0];
 function prevPeriod(b,p){const a=sortedPeriods(b),i=a.findIndex(x=>x.id===p.id);for(let j=i-1;j>=0;j--)if(num(a[j].fields.grossSales)!=null)return a[j];return null}
+const monthShort=m=>{const [y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('en-PH',{month:'short',year:'numeric'})};
+const periodShort=p=>(p.label?p.label+' (':'')+monthShort(p.month)+(p.label?')':'');
 const periodLabel=p=>(p.label?p.label+' (':'')+monthName(p.month)+(p.label?')':'');
 function load(){
   const idx=store.get('ca:index');S.index=idx&&Array.isArray(idx.ids)?idx:{active:null,ids:[]};
@@ -237,7 +421,8 @@ function load(){
 }
 const saveBiz=b=>store.set('ca:biz:'+b.id,b);
 const saveIndex=()=>store.set('ca:index',S.index);
-let _t;const saveSoon=()=>{clearTimeout(_t);_t=setTimeout(()=>{const b=curBiz();if(b)saveBiz(b)},250)};
+let _t,_t2;const setSave=m=>{const e=$('#savestate');if(e){e.textContent=m;e.classList.toggle('on',!!m)}};
+const saveSoon=()=>{setSave('Saving...');clearTimeout(_t);_t=setTimeout(()=>{const b=curBiz();if(b)saveBiz(b);setSave('Saved');clearTimeout(_t2);_t2=setTimeout(()=>setSave(''),1600)},250)};
 const fv=(p,k)=>num(p.fields[k]);
 const itemsOf=p=>p.items.map(i=>({name:i.name,cat:i.cat,price:num(i.price),cost:num(i.cost),units:num(i.units)}));
 
@@ -834,29 +1019,62 @@ function runImport(b,res,cfg,commit){
 
 const chip=(t,c)=>'<span class="chip '+(c||'')+'">'+esc(t)+'</span>';
 const statusChip=s=>({good:chip('On target','good'),watch:chip('Watch','watch'),high:chip('Off target','bad'),na:chip('n/a')})[s]||'';
-function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;t.setAttribute('role','status');document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+/* ---------- icons and brand ---------- */
+const ICON={
+  reports:'<path d="M5 20V11M12 20V5M19 20v-6"/>',
+  data:'<path d="M4 7h16M4 12h16M4 17h9"/>',
+  import:'<path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/>',
+  menu:'<path d="M5 9h11v4a5 5 0 01-5 5h-1a5 5 0 01-5-5V9zM16 10h1.5a2.5 2.5 0 010 5H16M8 4v2M12 4v2"/>',
+  ref:'<path d="M6 4h11a1 1 0 011 1v14a1 1 0 01-1 1H6zM6 4v16M6 17h12"/>',
+  biz:'<path d="M4 10l1.5-5h13L20 10M5 10v10h14V10M10 20v-5h4v5"/>',
+  chev:'<path d="M9 6l6 6-6 6"/>',back:'<path d="M15 6l-6 6 6 6"/>',
+  print:'<path d="M7 9V4h10v5M7 17H5a1 1 0 01-1-1v-5a1 1 0 011-1h14a1 1 0 011 1v5a1 1 0 01-1 1h-2M7 14h10v6H7z"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  upload:'<path d="M12 16V5m0 0L8 9m4-4l4 4M5 19h14"/>'
+};
+const ic=(n,sz)=>'<svg class="ic" width="'+(sz||20)+'" height="'+(sz||20)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[n]+'</svg>';
+const MARK='<svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="var(--accent)"/><path d="M9 23v-6M16 23V9M23 23v-9" stroke="var(--accent-ink)" stroke-width="3" stroke-linecap="round"/></svg>';
+const fmtNum=n=>Number.isInteger(n)?n.toLocaleString('en-PH'):n.toLocaleString('en-PH',{maximumFractionDigits:2});
+const fmtDisp=v=>{const n=num(v);return n!=null&&/^-?[\d,]+(\.\d+)?$/.test(String(v).trim())?fmtNum(n):(v==null?'':String(v))};
+const phead=(title,sub,actions)=>'<div class="phead"><div><h1>'+esc(title)+'</h1>'+(sub?'<p class="sub">'+sub+'</p>':'')+'</div>'+(actions?'<div class="pact">'+actions+'</div>':'')+'</div>';
+
+function toast(msg){const t=document.createElement('div');t.className='toast'+($('#modal-root')&&$('#modal-root').firstChild?' top':'');t.textContent=msg;t.setAttribute('role','status');document.body.appendChild(t);setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),240)},2600)}
 function modal(title,body,onOk,okLabel){
-  $('#modal-root').innerHTML='<div class="ov"><div class="mdl" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><h2>'+esc(title)+'</h2><div>'+body+'</div><div class="mf"><button data-act="mclose">Cancel</button><button class="pri" data-act="mok">'+esc(okLabel||'Save')+'</button></div></div></div>';
+  $('#modal-root').innerHTML='<div class="ov"><div class="mdl" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><h2>'+esc(title)+'</h2><div class="mb">'+body+'</div><div class="mf"><button data-act="mclose">Cancel</button><button class="pri" data-act="mok">'+esc(okLabel||'Save')+'</button></div></div></div>';
   S.modalOk=onOk;const i=$('#modal-root input,#modal-root select');if(i)i.focus();
 }
 const closeModal=()=>{$('#modal-root').innerHTML='';S.modalOk=null};
 
-function render(){
-  const b=curBiz();
-  $('#app').innerHTML=header(b)+(b?'<div class="wrap"><main id="main">'+view(b)+'</main></div>':'<div class="wrap"><main>'+welcome()+'</main></div>');
+/* ---------- shell: sidebar on wide screens, top bar and tab bar on phones ---------- */
+const NAV=[['reports','Reports','Reports'],['data','Data','Data'],['import','POS import','Import'],['menu','Menu','Menu'],['ref','Reference','Reference'],['biz','Businesses','Business']];
+function switchers(b){
+  const opts=S.index.ids.map(id=>{const x=S.biz[id],par=x.parentId&&S.biz[x.parentId]?S.biz[x.parentId].name+' › ':'';return'<option value="'+id+'"'+(id===b.id?' selected':'')+'>'+esc(par+x.name)+'</option>'}).join('');
+  const per=sortedPeriods(b).map(p=>'<option value="'+p.id+'"'+(p.id===b.activePeriod?' selected':'')+'>'+esc(periodShort(p))+'</option>').join('');
+  return'<div class="sw"><label class="swl"><span>Business</span><select aria-label="Business" data-sel="biz">'+opts+'</select></label><label class="swl"><span>Period</span><div class="swp"><select aria-label="Period" data-sel="period">'+per+'</select><button class="sm" data-act="newPeriod" aria-label="New period" title="New period">'+ic('plus',18)+'</button></div></label></div>';
 }
-function header(b){
-  const opts=S.index.ids.map(id=>{const x=S.biz[id],par=x.parentId&&S.biz[x.parentId]?S.biz[x.parentId].name+' › ':'';return'<option value="'+id+'"'+(b&&id===b.id?' selected':'')+'>'+esc(par+x.name)+'</option>'}).join('');
-  const per=b?sortedPeriods(b).map(p=>'<option value="'+p.id+'"'+(p.id===b.activePeriod?' selected':'')+'>'+esc(periodLabel(p))+'</option>').join(''):'';
-  const tabs=[['reports','Reports'],['data','Data'],['import','POS import'],['menu','Menu'],['ref','Reference'],['biz','Businesses']];
-  return'<header class="top no-print"><div class="wrap"><div class="bar"><span class="brand">Cafe Analyst</span>'+
-    (b?'<select aria-label="Business" data-sel="biz">'+opts+'</select><select aria-label="Period" data-sel="period">'+per+'</select><button class="sm" data-act="newPeriod">New period</button>':'')+
-    '</div>'+(b?'<nav class="tabs" aria-label="Sections">'+tabs.map(([v,l])=>'<button data-act="tab" data-v="'+v+'"'+(S.ui.tab===v?' aria-current="page"':'')+'>'+l+'</button>').join('')+'</nav>':'')+'</div></header>'+
-    (!store.ok?'<div class="wrap"><div class="banner">Browser storage is unavailable or full, so data may be lost when you close this page. Use the Businesses tab to back up a copy.</div></div>':'');
+const navBtn=([v,l])=>'<button class="nav" data-act="tab" data-v="'+v+'"'+(S.ui.tab===v?' aria-current="page"':'')+'>'+ic(v,20)+'<span>'+l+'</span></button>';
+function sidebar(b){
+  return'<aside class="side no-print"><div class="brand">'+MARK+'<span>Cafe Analyst</span></div>'+switchers(b)+
+    '<nav aria-label="Sections"><div class="ngroup">Analyze</div>'+NAV.slice(0,4).map(n=>navBtn([n[0],n[1]])).join('')+'<div class="ngroup">Workspace</div>'+NAV.slice(4).map(n=>navBtn([n[0],n[1]])).join('')+'</nav>'+
+    '<div class="side-foot"><span class="bk">'+esc(backupText())+'</span><span>Version '+APP_VERSION+'</span></div></aside>';
+}
+function mobbar(b){return'<header class="mbar no-print"><div class="brand">'+MARK+'</div>'+switchers(b)+'</header>'}
+function tabbar(){return'<nav class="tabbar no-print" aria-label="Sections">'+NAV.map(n=>'<button data-act="tab" data-v="'+n[0]+'"'+(S.ui.tab===n[0]?' aria-current="page"':'')+'>'+ic(n[0],22)+'<span>'+n[2]+'</span></button>').join('')+'</nav>'}
+function render(){
+  const b=curBiz(),root=$('#app');
+  if(!b){root.innerHTML='<div class="welcomewrap">'+welcome()+'</div>';S.nav=false;return}
+  root.innerHTML='<div class="app">'+sidebar(b)+'<div class="content">'+mobbar(b)+
+    (!store.ok?'<div class="banner">Browser storage is unavailable or full, so data may be lost when you close this page. Use the Businesses tab to back up a copy.</div>':'')+
+    '<main id="main"'+(S.nav?' class="enter"':'')+'>'+view(b)+'</main></div>'+tabbar()+'</div>';
+  S.nav=false;
 }
 function welcome(){
-  return'<div class="panel"><h1>Welcome</h1><p>Cafe Analyst turns your sales and cost figures into a short diagnosis with ranked actions. Each business has its own private workspace; only generic reference data (tax rules, benchmarks, wages) is shared.</p><p class="muted">Everything stays in this browser. Nothing is uploaded.</p><button class="pri" data-act="newBiz">Create your first business</button><p class="muted" style="margin-top:14px">Already have a backup file? <button class="sm" data-act="pickBackup">Restore from backup</button></p></div><input type="file" id="file-backup" accept=".txt,.json" hidden>';
+  return'<div class="welcome"><div class="brand big">'+MARK+'<span>Cafe Analyst</span></div><h1>Know how your cafe is really doing.</h1>'+
+    '<p class="lead">Enter your sales and costs, or import them from your POS, and get a plain diagnosis with ranked next actions. Everything stays on this device.</p>'+
+    '<ol class="steps"><li><b>Add your business</b><span>One workspace for each cafe or pop-up.</span></li><li><b>Bring in the figures</b><span>Import POS exports or type them in.</span></li><li><b>Open the mini-study</b><span>A short report that ends with what to do next.</span></li></ol>'+
+    '<button class="pri lg" data-act="newBiz">Add your first business</button><p class="muted" style="margin-top:18px">Have a backup file? <button class="link" data-act="pickBackup">Restore it</button></p><input type="file" id="file-backup" accept=".txt,.json" hidden></div>';
 }
+
 function view(b){
   const p=curPeriod(b),t=S.ui.tab;
   if(t==='reports')return S.ui.report?viewReport(b,p):viewReports(b,p);
@@ -867,62 +1085,83 @@ function view(b){
   return viewBiz(b);
 }
 
-/* ---- reports index ---- */
+/* ---- reports home: statement-style summary, then a quiet grouped list ---- */
+const GROUPS=[['Money',['snapshot','breakeven','shock','tax']],['Menu and customers',['menu','pos']],['Strategy',['swot','porter']]];
+const dotOf=s=>({good:'<span class="dot good"></span>On target',watch:'<span class="dot watch"></span>Watch',high:'<span class="dot bad"></span>Off target'})[s]||'';
+function heroHtml(b,p,D){
+  const M=D.M,pv=prevPeriod(b,p),PM=pv?metrics(b,pv):null;
+  if(M.trueNet==null){
+    const st=moduleState(b,p,'snapshot');
+    return'<section class="start"><h2>Start with your figures</h2><p class="muted">Sales, purchases and staff cost unlock most reports. Add them by hand or import your POS export.</p>'+
+      '<ol class="steps"><li><b>Enter sales and costs</b><span>'+(st.state==='ready'?'Done':'Needs '+esc(st.missing.join(', ')))+'</span></li><li><b>Import POS files</b><span>Optional. Adds hourly demand and item sales.</span></li><li><b>Open the mini-study</b><span>One short report that ends with next actions.</span></li></ol>'+
+      '<div class="row"><button class="pri" data-act="goData">Add figures</button><button data-act="goImport">Import POS files</button></div></section>';
+  }
+  const sub='After owner pay and estimated tax'+(PM&&PM.trueNet!=null?'. Last period: '+peso(PM.trueNet):'')+'.';
+  const stat=(label,val,note)=>'<div><dt>'+label+'</dt><dd>'+val+'</dd><span class="note">'+note+'</span></div>';
+  return'<section class="hero"><span class="hero-label">True net, '+esc(periodLabel(p))+'</span><div class="hero-num '+(M.trueNet<0?'neg':'')+'">'+peso(M.trueNet)+'</div><p class="hero-sub">'+esc(sub)+'</p>'+
+    '<dl class="hero-stats">'+stat('Sales',peso(M.sales),M.salesPerDay!=null?peso(M.salesPerDay)+' a day':'')+
+    stat('Prime cost',pct(M.primePct),dotOf(status('primePct',M.primePct)))+stat('Operating margin',pct(M.opMargin),dotOf(status('opMargin',M.opMargin)))+
+    stat('Break-even',D.be&&D.be.ok&&D.be.beGday!=null?fix(D.be.beGday,0)+' guests':'—',M.guestsPerDay!=null?'You average '+fix(M.guestsPerDay,0):'')+'</dl></section>';
+}
+function rrow(b,p,id){
+  const m=MODS[id],st=moduleState(b,p,id);
+  const act=st.state==='ready'?'data-act="openReport" data-id="'+id+'"':'data-act="'+(id==='pos'?'goImport':'goData')+'"';
+  return'<button class="rrow" '+act+'><span class="rr-main"><span class="rr-t">'+esc(m.name)+'</span><span class="rr-d">'+esc(m.desc)+'</span>'+(st.state==='missing'?'<span class="rr-need">Needs '+esc(st.missing.join(', '))+'</span>':'')+'</span>'+ic('chev',18)+'</button>';
+}
 function viewReports(b,p){
-  const D=analyze(b,p);
-  const cards=Object.entries(MODS).map(([id,m])=>{
-    const st=moduleState(b,p,id);
-    const state=st.state==='soon'?chip('Planned'):st.state==='ready'?chip('Ready','good'):chip('Needs data','watch');
-    const need=st.state==='missing'?'<p>Needs: '+esc(st.missing.join(', '))+'</p>':'';
-    return'<div class="card'+(st.state==='soon'?' soon':'')+'"><div class="row"><h2 style="margin:0" class="grow">'+esc(m.name)+'</h2>'+state+'</div><p class="grow">'+esc(m.desc)+'</p>'+need+
-      (st.state==='ready'?'<button class="pri" data-act="openReport" data-id="'+id+'">Open report</button>':st.state==='missing'?(id==='pos'?'<button data-act="goImport">Import POS data</button>':'<button data-act="goData">Add the missing data</button>'):'')+'</div>';
-  }).join('');
-  return'<h1>'+esc(b.name)+'</h1><p class="muted">'+esc(periodLabel(p))+'. Data level: '+esc(D.T.label)+'.</p><div class="grid g2">'+cards+'</div>';
+  const D=analyze(b,p),st=moduleState(b,p,'study');
+  const feature='<section class="feature"><div><h2>Full mini-study</h2><p>'+esc(MODS.study.desc)+'</p>'+(st.state==='missing'?'<p class="rr-need">Needs '+esc(st.missing.join(', '))+'</p>':'')+'</div>'+
+    (st.state==='ready'?'<button class="pri" data-act="openReport" data-id="study">Open the mini-study</button>':'<button class="pri" data-act="goData">Add the missing data</button>')+'</section>';
+  return phead(b.name,esc(periodLabel(p))+'. '+esc(D.T.label)+'.')+heroHtml(b,p,D)+feature+
+    GROUPS.map(([t,ids])=>'<h3 class="gh">'+esc(t)+'</h3><div class="list">'+ids.map(id=>rrow(b,p,id)).join('')+'</div>').join('');
 }
 
-/* ---- data tab ---- */
+/* ---- data tab: one calm row per field ---- */
 function readyHtml(b,p){
-  const D=analyze(b,p);
-  const items=Object.keys(MODS).filter(id=>!MODS[id].soon).map(id=>{const s=moduleState(b,p,id);return'<li>'+(s.state==='ready'?chip('Ready','good'):chip('Needs data','watch'))+' '+esc(MODS[id].name)+(s.missing.length?'<span class="muted"> — '+esc(s.missing.join(', '))+'</span>':'')+'</li>'}).join('');
-  return'<p>Data level: <b>'+esc(D.T.label)+'</b>. Confidence in conclusions: <b>'+D.conf+'</b>.</p><ul style="margin:6px 0 0;padding-left:18px;list-style:none">'+items+'</ul>';
+  const D=analyze(b,p),ids=Object.keys(MODS).filter(id=>!MODS[id].soon),st=ids.map(id=>[id,moduleState(b,p,id)]);
+  const ready=st.filter(x=>x[1].state==='ready').length,w=Math.round(ready/ids.length*100),need=st.filter(x=>x[1].state==='missing');
+  return'<div class="rd-top"><b>'+ready+' of '+ids.length+' reports ready</b><span class="muted">'+esc(D.T.label)+'. Confidence in conclusions: '+D.conf+'.</span></div>'+
+    '<div class="meter" role="progressbar" aria-label="Reports ready" aria-valuenow="'+w+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+w+'%"></i></div>'+
+    (need.length?'<ul class="need">'+need.slice(0,4).map(([id,s])=>'<li><b>'+esc(MODS[id].name)+'</b> needs '+esc(s.missing.join(', '))+'</li>').join('')+(need.length>4?'<li class="muted">and '+(need.length-4)+' more</li>':'')+'</ul>':'');
+}
+function fieldRow(f,p){
+  const money=f.unit.indexOf('₱')===0,suf=money?(f.unit.indexOf('per month')>=0?'per month':''):f.unit,used=Object.values(MODS).filter(m=>!m.soon&&((m.req||[]).includes(f.k)||(m.opt||[]).includes(f.k))).map(m=>m.name);
+  return'<div class="frow"><div class="fl"><label for="f-'+f.k+'">'+esc(f.label)+'</label><div class="help">'+esc(f.help)+'</div><div class="tags">'+(p.assumed&&p.assumed[f.k]?'<span class="badge assumed flag" id="as-'+f.k+'">assumed</span>':'')+(p.fromPos&&p.fromPos[f.k]?'<span class="badge fp flag" id="fp-'+f.k+'">from POS</span>':'')+'<span class="badge srcb">'+esc(f.src)+'</span>'+(used.length?'<span class="used" title="'+esc(used.join(', '))+'">Used by '+used.length+' report'+(used.length===1?'':'s')+'</span>':'')+'</div></div>'+
+    '<div class="fi"><div class="in'+(money?' has-pre':'')+(suf?' has-suf':'')+'">'+(money?'<span class="pre">₱</span>':'')+'<input type="text" inputmode="decimal" id="f-'+f.k+'" data-field="'+f.k+'" value="'+esc(fmtDisp(p.fields[f.k]))+'" autocomplete="off">'+(suf?'<span class="suf">'+esc(suf)+'</span>':'')+'</div></div></div>';
 }
 function viewData(b,p){
-  const groups=[...new Set(FIELDS.map(f=>f.group))];
-  const form=groups.map(g=>'<div class="panel"><h2>'+esc(g)+'</h2>'+FIELDS.filter(f=>f.group===g).map(f=>{
-    const used=usedBy(f.k).join(', ');
-    return'<div class="field"><label for="f-'+f.k+'">'+esc(f.label)+'<span class="unit">'+esc(f.unit)+'</span></label>'+
-    '<input type="text" inputmode="decimal" id="f-'+f.k+'" data-field="'+f.k+'" value="'+esc(p.fields[f.k]==null?'':p.fields[f.k])+'" autocomplete="off">'+
-    '<div class="help"><span class="badge">'+esc(f.src)+'</span>'+(p.assumed&&p.assumed[f.k]?'<span class="badge assumed" id="as-'+f.k+'">assumed</span>':'')+(p.fromPos&&p.fromPos[f.k]?'<span class="badge" id="fp-'+f.k+'">from POS</span>':'')+esc(f.help)+(used?' <span class="muted">Used by: '+esc(used)+'.</span>':'')+'</div></div>'}).join('')+'</div>').join('');
-  const st=b.settings;
-  const set='<div class="panel"><h2>Tax and assumptions</h2>'+
-    '<div class="field"><label for="s-tax">Current tax regime</label><select id="s-tax" data-set="taxRegime">'+
-    [['8pct','8% option on gross sales'],['grad_item','Graduated rates + 3% percentage tax (itemized)'],['grad_osd','Graduated rates + 3% percentage tax (40% standard deduction)'],['unsure','Not sure (assume 8%)']].map(([v,l])=>'<option value="'+v+'"'+(st.taxRegime===v?' selected':'')+'>'+l+'</option>').join('')+'</select><div class="help">Applies to sole proprietors. Used to estimate true net profit.</div></div>'+
-    '<div class="field"><label><input type="checkbox" data-set="mixedIncome"'+(st.mixedIncome?' checked':'')+'>Owner also earns a salary elsewhere (mixed income)</label><div class="help">The ₱250,000 reduction under the 8% option applies only to purely self-employed owners.</div></div></div>';
-  return'<h1>Data for '+esc(periodLabel(p))+'</h1><p class="muted">Enter what you have. Blank fields are fine; each report lists what it still needs. Use whole pesos.</p><p><button data-act="goImport">Import sales from POS files</button></p><div class="panel flat" id="ready">'+readyHtml(b,p)+'</div>'+form+set+
-    '<div class="panel"><h2>Period</h2><button class="danger" data-act="delPeriod">Delete this period</button></div>';
+  const groups=[...new Set(FIELDS.map(f=>f.group))],st=b.settings;
+  const form=groups.map(g=>'<section class="panel"><h2>'+esc(g)+'</h2>'+FIELDS.filter(f=>f.group===g).map(f=>fieldRow(f,p)).join('')+'</section>').join('');
+  const set='<section class="panel"><h2>Tax and assumptions</h2>'+
+    '<div class="frow"><div class="fl"><label for="s-tax">Current tax regime</label><div class="help">Applies to sole proprietors. Used to estimate true net profit.</div></div><div class="fi"><select id="s-tax" data-set="taxRegime">'+
+    [['8pct','8% option on gross sales'],['grad_item','Graduated + 3% percentage tax (itemized)'],['grad_osd','Graduated + 3% percentage tax (40% deduction)'],['unsure','Not sure (assume 8%)']].map(([v,l])=>'<option value="'+v+'"'+(st.taxRegime===v?' selected':'')+'>'+l+'</option>').join('')+'</select></div></div>'+
+    '<div class="frow"><div class="fl"><label for="s-mixed">Owner also earns a salary elsewhere</label><div class="help">The ₱250,000 reduction under the 8% option applies only to purely self-employed owners.</div></div><div class="fi"><label class="switch"><input type="checkbox" id="s-mixed" data-set="mixedIncome"'+(st.mixedIncome?' checked':'')+'><span>Mixed income</span></label></div></div></section>';
+  return phead('Data',esc(periodLabel(p)),'<span id="savestate" class="savestate" aria-live="polite"></span><button data-act="goImport">'+ic('import',18)+'<span>Import from POS</span></button>')+
+    '<section class="panel" id="ready">'+readyHtml(b,p)+'</section>'+form+set+
+    '<section class="panel"><div class="frow"><div class="fl"><b>Delete this period</b><div class="help">Removes the figures, menu data and POS data for '+esc(periodLabel(p))+'.</div></div><div class="fi"><button class="danger" data-act="delPeriod">Delete period</button></div></div></section>';
 }
 
-/* ---- menu tab ---- */
+/* ---- menu tab: inline-editable table that becomes cards on phones ---- */
 function itemRows(p){
-  return p.items.map((i,n)=>'<tr data-row="'+n+'"><td class="nm"><input type="text" data-item="name" data-i="'+n+'" value="'+esc(i.name)+'" aria-label="Item name"></td>'+
-  '<td><select data-item="cat" data-i="'+n+'" aria-label="Category">'+CATS.map(c=>'<option'+(i.cat===c?' selected':'')+'>'+c+'</option>').join('')+'</select></td>'+
-  ['price','cost','units'].map(k=>'<td class="num"><input type="text" inputmode="decimal" data-item="'+k+'" data-i="'+n+'" value="'+esc(i[k])+'" aria-label="'+k+'"></td>').join('')+
-  '<td><button class="sm danger" data-act="delItem" data-i="'+n+'" aria-label="Delete item">Delete</button></td></tr>').join('');
+  return p.items.map((i,n)=>'<tr data-row="'+n+'"><td class="nm" data-label="Item"><input type="text" data-item="name" data-i="'+n+'" value="'+esc(i.name)+'" aria-label="Item name" placeholder="Item name"></td>'+
+  '<td data-label="Category"><select data-item="cat" data-i="'+n+'" aria-label="Category">'+CATS.map(c=>'<option'+(i.cat===c?' selected':'')+'>'+c+'</option>').join('')+'</select></td>'+
+  [['price','Price ₱'],['cost','Recipe cost ₱'],['units','Units sold']].map(([k,l])=>'<td class="num" data-label="'+l+'"><input type="text" inputmode="decimal" data-item="'+k+'" data-i="'+n+'" value="'+esc(fmtDisp(i[k]))+'" aria-label="'+l+'"></td>').join('')+
+  '<td class="del"><button class="sm danger" data-act="delItem" data-i="'+n+'" aria-label="Delete item">Delete</button></td></tr>').join('');
 }
 function menuTotals(p){
   const M=metrics(curBiz(),p);
-  return'Menu sales '+peso(M.menuSales)+'; theoretical COGS '+peso(M.theoCogs)+(M.menuCover!=null?'; menu sales are '+pct(M.menuCover,0)+' of gross sales':'')+'.';
+  return'Menu sales '+peso(M.menuSales)+'. Theoretical COGS '+peso(M.theoCogs)+(M.menuCover!=null?'. Menu sales are '+pct(M.menuCover,0)+' of gross sales.':'.');
 }
 function viewMenu(b,p){
-  return'<h1>Menu and recipe costs</h1><p class="muted">Price, recipe cost per unit and units sold in '+esc(periodLabel(p))+'. Import from your POS export or type rows in.</p>'+
-  '<div class="panel"><div class="row"><button class="pri" data-act="addItem">Add item</button><button data-act="pickCsv">Import CSV</button><button data-act="exportCsv">Export CSV</button><button data-act="template">Download template</button><button data-act="fillFromMenu">Use menu totals for gross sales</button></div>'+
-  '<div class="row" style="margin-top:10px"><label><input type="radio" name="imode" value="replace" checked>Imported units replace existing</label><label><input type="radio" name="imode" value="add">Imported units add to existing</label></div>'+
-  '<p class="help">Columns recognized: name or item, category, price, cost, units or qty. If price is missing but a total column exists, price = total ÷ units. Spreadsheet files: save as CSV first.</p><input type="file" id="file-csv" accept=".csv,.txt,.tsv" hidden></div>'+
-  '<div class="panel"><div class="scroll"><table class="tbl"><thead><tr><th>Item</th><th>Category</th><th class="r">Price ₱</th><th class="r">Recipe cost ₱</th><th class="r">Units sold</th><th></th></tr></thead><tbody id="items-body">'+itemRows(p)+'</tbody></table></div>'+
-  (p.items.length?'':'<p class="muted" id="items-empty">No items yet. Add one or import a CSV.</p>')+'<p class="help" id="menu-totals">'+esc(menuTotals(p))+'</p></div>';
+  return phead('Menu and recipe costs','Price, recipe cost per unit and units sold in '+esc(periodLabel(p))+'.','<span id="savestate" class="savestate" aria-live="polite"></span><button class="pri" data-act="addItem">'+ic('plus',18)+'<span>Add item</span></button>')+
+  '<section class="panel"><div class="scroll"><table class="tbl items"><thead><tr><th>Item</th><th>Category</th><th class="r">Price ₱</th><th class="r">Recipe cost ₱</th><th class="r">Units sold</th><th></th></tr></thead><tbody id="items-body">'+itemRows(p)+'</tbody></table></div>'+
+  (p.items.length?'':'<p class="muted" id="items-empty">No items yet. Add one, or import a CSV below.</p>')+'<p class="help" id="menu-totals">'+esc(menuTotals(p))+'</p></section>'+
+  '<section class="panel"><h2>Bring in or take out</h2><div class="row"><button data-act="pickCsv">Import CSV</button><button data-act="exportCsv">Export CSV</button><button data-act="template">Download template</button><button data-act="fillFromMenu">Use menu totals for gross sales</button></div>'+
+  '<details class="fold"><summary>Import options</summary><div class="row" style="margin-top:10px"><label><input type="radio" name="imode" value="replace" checked>Imported units replace existing</label><label><input type="radio" name="imode" value="add">Imported units add to existing</label></div>'+
+  '<p class="help">Columns recognized: name or item, category, price, cost, units or qty. If price is missing but a total column exists, price = total ÷ units. For spreadsheet files, save as CSV first, or use the POS import tab for sales exports.</p></details><input type="file" id="file-csv" accept=".csv,.txt,.tsv" hidden></section>';
 }
 
-/* ---- reference tab ---- */
+/* ---- reference and businesses ---- */
 function viewRef(){
   const rows=Object.entries(REF.benchmarks).map(([k,d])=>{const bb=bench(k);
     return'<tr><td>'+esc(d.label)+'<div class="help">'+esc(d.note||'')+'</div></td><td>'+esc(d.range)+'</td><td>'+esc(d.src)+'<div class="help">'+esc(d.region)+'</div></td>'+
@@ -930,22 +1169,21 @@ function viewRef(){
     '<td><label class="help" for="b-'+k+'-warn">'+(d.dir==='lower'?'Watch up to':'Watch from')+' (%)</label><input type="text" inputmode="decimal" id="b-'+k+'-warn" data-bench="'+k+'" data-which="warn" value="'+fix(bb.warn*100,0)+'"></td></tr>'}).join('');
   const T=REF.tax,W=REF.wages,Mk=REF.market;
   const stale=d=>isStale(d)?' '+chip('Review due','watch'):'';
-  return'<h1>Shared reference</h1><p class="muted">Generic data used by every business. It carries no business identity. Benchmarks are mostly US or UK figures, so edit the thresholds to fit your market.</p>'+
-  '<div class="panel"><h2>Benchmarks</h2><div class="scroll"><table class="tbl"><thead><tr><th>Measure</th><th>Typical range</th><th>Source</th><th>Target</th><th>Watch</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="row" style="margin-top:10px"><button data-act="resetBench">Reset thresholds</button></div></div>'+
-  '<div class="panel"><h2>Philippine tax rules (sole proprietors)</h2>'+stale(T.expires)+'<ul><li>8% option: on gross sales above ₱250,000 (purely self-employed), gross up to ₱3,000,000. Replaces graduated tax and percentage tax. No expense deductions.</li><li>Graduated rates: 0% up to ₱250,000, then 15%, 20%, 25%, 30% and 35% bands, plus 3% percentage tax if not VAT-registered.</li><li>Optional standard deduction: 40% of gross.</li><li>Above ₱3,000,000 gross: VAT registration applies.</li></ul><p class="help">Source: '+esc(T.src)+'. As of '+esc(T.asOf)+'. '+esc(T.verify)+'</p></div>'+
-  '<div class="panel"><h2>'+esc(W.label)+'</h2>'+stale(W.expires)+'<p>'+esc(W.note)+' Effective '+esc(W.effective)+'.</p><p class="help">Source: '+esc(W.src)+'.</p></div>'+
-  '<div class="panel"><h2>'+esc(Mk.label)+'</h2>'+stale(Mk.expires)+'<p>'+esc(Mk.value)+'. '+esc(Mk.note)+'</p><p class="help">Source: '+esc(Mk.src)+'.</p></div>';
+  return phead('Shared reference','Generic data used by every business. It carries no business identity. Benchmarks are mostly US or UK figures, so edit the thresholds to fit your market.')+
+  '<section class="panel"><h2>Benchmarks</h2><div class="scroll"><table class="tbl"><thead><tr><th>Measure</th><th>Typical range</th><th>Source</th><th>Target</th><th>Watch</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="row" style="margin-top:12px"><button data-act="resetBench">Reset thresholds</button></div></section>'+
+  '<section class="panel"><h2>Philippine tax rules (sole proprietors)'+stale(T.expires)+'</h2><ul><li>8% option: on gross sales above ₱250,000 (purely self-employed), gross up to ₱3,000,000. Replaces graduated tax and percentage tax. No expense deductions.</li><li>Graduated rates: 0% up to ₱250,000, then 15%, 20%, 25%, 30% and 35% bands, plus 3% percentage tax if not VAT-registered.</li><li>Optional standard deduction: 40% of gross.</li><li>Above ₱3,000,000 gross: VAT registration applies.</li></ul><p class="help">Source: '+esc(T.src)+'. As of '+esc(T.asOf)+'. '+esc(T.verify)+'</p></section>'+
+  '<section class="panel"><h2>'+esc(W.label)+stale(W.expires)+'</h2><p>'+esc(W.note)+' Effective '+esc(W.effective)+'.</p><p class="help">Source: '+esc(W.src)+'.</p></section>'+
+  '<section class="panel"><h2>'+esc(Mk.label)+stale(Mk.expires)+'</h2><p>'+esc(Mk.value)+'. '+esc(Mk.note)+'</p><p class="help">Source: '+esc(Mk.src)+'.</p></section>';
 }
-
-/* ---- businesses tab ---- */
 function viewBiz(b){
-  const list=S.index.ids.map(id=>{const x=S.biz[id],par=x.parentId&&S.biz[x.parentId]?' (pop-up of '+esc(S.biz[x.parentId].name)+')':'';
-    return'<tr><td>'+esc(x.name)+esc(par)+(id===b.id?' '+chip('Active','good'):'')+'</td><td>'+esc(({cafe:'Cafe',icecream:'Ice cream shop',popup:'Pop-up or event',other:'Other'})[x.type]||x.type)+'</td><td>'+Object.keys(x.periods).length+'</td><td class="r"><button class="sm" data-act="switchBiz" data-id="'+id+'">Open</button> <button class="sm" data-act="renameBiz" data-id="'+id+'">Rename</button> <button class="sm danger" data-act="delBiz" data-id="'+id+'">Delete</button></td></tr>'}).join('');
-  return'<h1>Businesses</h1><p class="muted">Each business keeps its own data. Reports only ever read the active business.</p>'+
-  '<div class="panel"><div class="scroll"><table class="tbl"><thead><tr><th>Name</th><th>Type</th><th>Periods</th><th></th></tr></thead><tbody>'+list+'</tbody></table></div><div class="row" style="margin-top:10px"><button class="pri" data-act="newBiz">Add business</button></div></div>'+
-  '<div class="panel"><h2>Back up and restore</h2><p>Backups are plain text files you can send to yourself. Restoring replaces businesses that share an ID with the file.</p><div class="row"><button data-act="exportBiz">Back up this business</button><button data-act="exportAll">Back up everything</button><button data-act="pickBackup">Restore from file</button></div><input type="file" id="file-backup" accept=".txt,.json" hidden>'+
-  '<p class="help" id="last-backup">'+esc(backupText())+'</p><p class="help">Data lives in this browser only. Clearing site data deletes it, so back up regularly.</p></div>'+
-  '<div class="panel"><h2>Install and offline use</h2><ul><li>Android (Chrome): menu, then Install app.</li><li>iPhone or iPad (Safari): Share, then Add to Home Screen. Installing also stops Safari from clearing the data after a week of non-use.</li><li>Open the app once online; after that it works offline. Updates arrive the next time you open it online.</li></ul><p class="help" id="persist-note">'+esc(persistNote())+'</p><p class="help">Version '+APP_VERSION+'. Browser storage is per site address: the POS and this app on the same github.io address use separate keys but share one storage allowance.</p></div>';
+  const typeName=x=>({cafe:'Cafe',icecream:'Ice cream shop',popup:'Pop-up or event',other:'Other'})[x.type]||x.type;
+  const list=S.index.ids.map(id=>{const x=S.biz[id],par=x.parentId&&S.biz[x.parentId]?', pop-up of '+esc(S.biz[x.parentId].name):'';
+    return'<div class="brow"><div class="rr-main"><span class="rr-t">'+esc(x.name)+(id===b.id?' '+chip('Active','good'):'')+'</span><span class="rr-d">'+esc(typeName(x))+par+'. '+Object.keys(x.periods).length+' period(s).</span></div><div class="row"><button class="sm" data-act="switchBiz" data-id="'+id+'">Open</button><button class="sm" data-act="renameBiz" data-id="'+id+'">Rename</button><button class="sm danger" data-act="delBiz" data-id="'+id+'">Delete</button></div></div>'}).join('');
+  return phead('Businesses','Each business keeps its own data. Reports only ever read the active business.','<button class="pri" data-act="newBiz">'+ic('plus',18)+'<span>Add business</span></button>')+
+  '<div class="list static">'+list+'</div>'+
+  '<section class="panel" style="margin-top:20px"><h2>Back up and restore</h2><p>Backups are plain text files you can send to yourself. Restoring replaces businesses that share an ID with the file.</p><div class="row"><button data-act="exportBiz">Back up this business</button><button data-act="exportAll">Back up everything</button><button data-act="pickBackup">Restore from file</button></div><input type="file" id="file-backup" accept=".txt,.json" hidden>'+
+  '<p class="help bk" id="last-backup">'+esc(backupText())+'</p><p class="help">Data lives in this browser only. Clearing site data deletes it, so back up regularly.</p></section>'+
+  '<section class="panel"><h2>Install and offline use</h2><ul><li>Android (Chrome): menu, then Install app.</li><li>iPhone or iPad (Safari): Share, then Add to Home Screen. Installing also stops Safari from clearing the data after a week of non-use.</li><li>Open the app once online; after that it works offline. Updates arrive the next time you open it online.</li></ul><p class="help" id="persist-note">'+esc(persistNote())+'</p><p class="help">Version '+APP_VERSION+'. Browser storage is per site address: the POS and this app on the same github.io address use separate keys but share one storage allowance.</p></section>';
 }
 
 /* =========================================================
@@ -953,12 +1191,13 @@ function viewBiz(b){
    ========================================================= */
 function viewReport(b,p){
   const id=S.ui.report,st=moduleState(b,p,id);
-  const back='<div class="row no-print" style="margin-bottom:10px"><button data-act="back">Back to reports</button>'+(st.state==='ready'?'<button class="pri" data-act="print">Print or save as PDF</button>':'')+'</div>';
-  if(st.state!=='ready')return back+'<div class="panel"><h2>'+esc(MODS[id].name)+'</h2><p>This report needs: '+esc(st.missing.join(', '))+'.</p><button data-act="'+(id==='pos'?'goImport':'goData')+'">'+(id==='pos'?'Import POS data':'Add the missing data')+'</button></div>';
+  const bar='<div class="rbar no-print"><button class="back" data-act="back">'+ic('back',18)+'<span>Reports</span></button>'+(st.state==='ready'?'<button class="sm" data-act="print">'+ic('print',18)+'<span>Print or save as PDF</span></button>':'')+'</div>';
+  if(st.state!=='ready')return bar+'<section class="panel"><h2>'+esc(MODS[id].name)+'</h2><p>This report needs: '+esc(st.missing.join(', '))+'.</p><button class="pri" data-act="'+(id==='pos'?'goImport':'goData')+'">'+(id==='pos'?'Import POS data':'Add the missing data')+'</button></section>';
   const D=analyze(b,p);
-  const head='<div class="rep-head"><h1>'+esc(MODS[id].name)+'</h1><div class="muted">'+esc(b.name)+', '+esc(periodLabel(p))+'. Generated '+new Date().toLocaleDateString('en-PH',{dateStyle:'medium'})+'.</div><div style="margin-top:6px">'+chip(D.T.label)+' '+chip('Confidence: '+D.conf,D.conf==='high'?'good':D.conf==='medium'?'watch':'bad')+'</div></div>';
-  return back+'<div class="rep" id="rep">'+head+REPORTS[id](b,p,D)+footer(id,D)+'</div>';
+  const head='<div class="rep-head"><h1>'+esc(MODS[id].name)+'</h1><p class="sub">'+esc(b.name)+', '+esc(periodLabel(p))+'. Generated '+new Date().toLocaleDateString('en-PH',{dateStyle:'medium'})+'.</p><div class="chips">'+chip(D.T.label)+' '+chip('Confidence: '+D.conf,D.conf==='high'?'good':D.conf==='medium'?'watch':'bad')+'</div></div>';
+  return bar+'<div class="rep" id="rep">'+head+REPORTS[id](b,p,D)+footer(id,D)+'</div>';
 }
+
 function footer(id,D){
   const checks=D.checks.map(c=>'<li>'+(c.lvl==='warn'?'<b>Check:</b> ':'')+esc(c.text)+'</li>').join('');
   const keys={snapshot:['primePct','cogsPct','laborPct','rentPct','opMargin','avtVar'],breakeven:['mos','laborPct'],shock:['cogsPct'],tax:[],menu:[],pos:['voidRate','discRate'],swot:['primePct','laborPct','cogsPct','opMargin','mos','voidRate'],porter:['cogsPct','discRate'],study:['primePct','cogsPct','laborPct','rentPct','opMargin','mos','avtVar','voidRate','discRate']}[id]||[];
@@ -975,32 +1214,32 @@ function footer(id,D){
 function findingsTable(D,mod,limit){
   const list=D.findings.filter(f=>f.mods.includes(mod)).sort((a,c)=>SEV[a.sev]-SEV[c.sev]||(c.impact||0)-(a.impact||0)).slice(0,limit||99);
   if(!list.length)return'<p class="muted">Nothing flagged against the current thresholds.</p>';
-  return'<div class="scroll"><table class="tbl"><thead><tr><th>Finding</th><th>Evidence</th><th>Likely cause</th><th class="r">Up to ₱ per month</th></tr></thead><tbody>'+
-    list.map(f=>'<tr><td><span class="sev '+f.sev+'" title="'+({high:'High',watch:'Watch',info:'Note'})[f.sev]+'"></span><b>'+esc(f.title)+'</b></td><td>'+esc(f.evidence)+'</td><td>'+esc(f.cause)+'</td><td class="r">'+(f.impact!=null?peso(f.impact):'—')+'</td></tr>').join('')+'</tbody></table></div><p class="help">Severity dot: red is high, amber is watch, grey is a note. ₱ is the gain if the line reached its target; items overlap, so do not add them up.</p>';
+  return'<div class="scroll"><table class="tbl stack"><thead><tr><th>Finding</th><th>Evidence</th><th>Likely cause</th><th class="r">Up to ₱ per month</th></tr></thead><tbody>'+
+    list.map(f=>'<tr><td data-label="Finding"><span class="sev '+f.sev+'" title="'+({high:'High',watch:'Watch',info:'Note'})[f.sev]+'"></span><b>'+esc(f.title)+'</b></td><td data-label="Evidence">'+esc(f.evidence)+'</td><td data-label="Likely cause">'+esc(f.cause)+'</td><td class="r" data-label="Up to ₱ per month">'+(f.impact!=null?peso(f.impact):'—')+'</td></tr>').join('')+'</tbody></table></div><p class="help">Severity dot: red is high, amber is watch, grey is a note. ₱ is the gain if the line reached its target; items overlap, so do not add them up.</p>';
 }
 function actionsTable(D,mod){
   const list=D.actions.filter(f=>f.mods.includes(mod)).slice(0,6);
   if(!list.length)return'<p class="muted">No actions triggered.</p>';
-  return'<div class="scroll"><table class="tbl"><thead><tr><th>Action</th><th>Check by</th><th>Within</th><th class="r">Up to ₱ per month</th></tr></thead><tbody>'+
-    list.map(f=>'<tr><td>'+esc(f.action.text)+'</td><td>'+esc(f.action.verify)+'</td><td>'+f.action.days+' days</td><td class="r">'+(f.impact!=null?peso(f.impact):'—')+'</td></tr>').join('')+'</tbody></table></div>';
+  return'<div class="scroll"><table class="tbl stack"><thead><tr><th>Action</th><th>Check by</th><th>Within</th><th class="r">Up to ₱ per month</th></tr></thead><tbody>'+
+    list.map(f=>'<tr><td data-label="Action">'+esc(f.action.text)+'</td><td data-label="Check by">'+esc(f.action.verify)+'</td><td data-label="Within">'+f.action.days+' days</td><td class="r" data-label="Up to ₱ per month">'+(f.impact!=null?peso(f.impact):'—')+'</td></tr>').join('')+'</tbody></table></div>';
 }
-function delta(cur,prev,fmt){if(prev==null||cur==null)return'<span class="muted">—</span>';const d=cur-prev;return fmt(prev)+' <span class="muted">('+(d>0?'up':d<0?'down':'flat')+')</span>'}
+function delta(cur,prev,fmt){if(prev==null||cur==null)return'<span class="muted">—</span>';const d=cur-prev;return fmt(prev)+' <span class="muted">now '+(d>0?'higher':d<0?'lower':'the same')+'</span>'}
 function kpi(label,val,prevVal,fmt,key){
-  const b=key?bench(key):null,tgt=b?(b.dir==='lower'?'up to ':'from ')+pct(b.ok,0):'—';
-  return'<tr><td>'+esc(label)+'</td><td class="r"><b>'+fmt(val)+'</b></td><td class="r">'+delta(val,prevVal,fmt)+'</td><td class="r">'+tgt+'</td><td>'+(key?statusChip(status(key,val)):'')+'</td></tr>';
+  const b=key?bench(key):null,tgt=b?'Target '+(b.dir==='lower'?'up to ':'from ')+pct(b.ok,0):'';
+  return'<tr><td>'+esc(label)+'</td><td class="r"><b>'+fmt(val)+'</b></td><td class="r">'+delta(val,prevVal,fmt)+'</td><td>'+(key?statusChip(status(key,val))+'<div class="help">'+esc(tgt)+'</div>':'')+'</td></tr>';
 }
 function walkRow(label,amt,sales,cls){const w=Math.max(0,Math.min(100,Math.abs(amt)/sales*100));return'<tr><td>'+esc(label)+'</td><td class="r">'+peso(amt)+'</td><td class="r">'+pct(amt/sales)+'</td><td class="bar"><i class="'+cls+'" style="width:'+w+'%"></i></td></tr>'}
 
 const REPORTS={};
 
 function snapVerdict(M){const pcb=bench('primePct');return 'Prime cost is '+pct(M.primePct)+' of sales (target up to '+pct(pcb.ok,0)+'). Operating margin is '+pct(M.opMargin)+' before owner pay. After owner pay and estimated tax the business '+(M.trueNet<0?'loses ':'keeps ')+peso(Math.abs(M.trueNet))+' this period.';}
-function snapWalk(M,D){const s=M.sales;return '<div class="scroll"><table class="tbl"><thead><tr><th>Profit walk</th><th class="r">₱</th><th class="r">% of sales</th><th></th></tr></thead><tbody>'+
+function snapWalk(M,D){const s=M.sales;return '<div class="scroll"><table class="tbl walk"><thead><tr><th>Profit walk</th><th class="r">₱</th><th class="r">% of sales</th><th></th></tr></thead><tbody>'+
     walkRow('Gross sales',s,s,'')+walkRow('COGS',-M.cogs,s,'neg')+walkRow('Staff cost',-M.labor,s,'neg')+
     (M.rent!=null?walkRow('Rent',-M.rent,s,'neg'):'')+(M.util!=null?walkRow('Utilities',-M.util,s,'neg'):'')+(M.other!=null?walkRow('Other operating costs',-M.other,s,'neg'):'')+(M.dep?walkRow('Depreciation',-M.dep,s,'neg'):'')+
     '<tr class="total"><td>Operating profit</td><td class="r">'+peso(M.opProfit)+'</td><td class="r">'+pct(M.opMargin)+'</td><td class="bar"><i class="'+(M.opProfit<0?'neg':'res')+'" style="width:'+Math.max(0,Math.min(100,Math.abs(M.opProfit)/s*100))+'%"></i></td></tr>'+
     walkRow('Owner pay',-M.owner,s,'neg')+walkRow('Estimated tax ('+(M.taxCmp?M.taxCmp.rows.find(r=>r.key===M.taxRegime).label.split(' on ')[0].split(' + ')[0]:'')+')',-z(M.taxMonthly),s,'neg')+
     '<tr class="total"><td>True net</td><td class="r">'+peso(M.trueNet)+'</td><td class="r">'+pct(M.trueNet/s)+'</td><td class="bar"><i class="'+(M.trueNet<0?'neg':'res')+'" style="width:'+Math.max(0,Math.min(100,Math.abs(M.trueNet)/s*100))+'%"></i></td></tr></tbody></table></div>';}
-function snapKpis(M,PM,D){return '<div class="scroll"><table class="tbl"><thead><tr><th>Measure</th><th class="r">This period</th><th class="r">Previous</th><th class="r">Target</th><th>Status</th></tr></thead><tbody>'+
+function snapKpis(M,PM,D){return '<div class="scroll"><table class="tbl kpit"><thead><tr><th>Measure</th><th class="r">This period</th><th class="r">Previous</th><th>Against target</th></tr></thead><tbody>'+
     kpi('Sales per operating day',M.salesPerDay,PM.salesPerDay,peso)+kpi('Guests per day',M.guestsPerDay,PM.guestsPerDay,v=>fix(v))+kpi('Average check',M.avgCheck,PM.avgCheck,peso)+
     kpi('COGS % of sales',M.cogsPct,PM.cogsPct,v=>pct(v),'cogsPct')+kpi('Labor % of sales',M.laborPct,PM.laborPct,v=>pct(v),'laborPct')+kpi('Prime cost % of sales',M.primePct,PM.primePct,v=>pct(v),'primePct')+
     kpi('Rent % of sales',M.rentPct,PM.rentPct,v=>pct(v),'rentPct')+kpi('Operating margin',M.opMargin,PM.opMargin,v=>pct(v),'opMargin')+
@@ -1228,7 +1467,7 @@ async function ingestFiles(list){
   const b=curBiz();if(!b){toast('Create a business first');return}
   const files=[],errors=[];
   for(const f of list){try{files.push(await readPosFile(f.name,await readBuf(f)))}catch(e){errors.push({name:f.name,msg:e&&e.message?e.message:String(e)})}}
-  S.ui.tab='import';S.ui.report=null;
+  S.ui.tab='import';S.ui.report=null;S.nav=true;
   if(!files.length){S.ui.imp=null;render();toast(errors.length?errors[0].name+': '+errors[0].msg:'No files were read');return}
   S.ui.imp={files,errors,map:autoMapNH(files[0].nh),kind:'auto',dateOrder:'auto',netTotals:false,month:'date',mode:'skip',update:true};
   render();window.scrollTo(0,0);
@@ -1267,14 +1506,14 @@ function impWizard(b,p){
     '<div class="field"><b>If orders were imported before</b>'+radio('mode','skip','Skip them and add only new orders')+radio('mode','replace','Replace all POS data in the affected periods')+'</div></div>'+
     '<div class="field"><label><input type="checkbox" data-imp="opt" data-k="netTotals"'+(I.netTotals?' checked':'')+'>Totals in the file are already after discounts</label><div class="help">Leave unticked if the total is before the discount column is taken off.</div></div>'+
     '<div class="field"><label><input type="checkbox" data-imp="opt" data-k="update"'+(I.update?' checked':'')+'>Also update Gross sales, Guests and Operating days on the Data tab</label></div>';
-  const map='<h3>Columns</h3><p class="help">Detected from the file headers. Change any that look wrong.</p><div class="scroll"><table class="tbl"><tbody>'+(KIND_FIELDS[kind]||KIND_FIELDS.lines).map(sel).join('')+'</tbody></table></div>';
+  const needOpen=res.fileInfo.some(i=>i.error),map='<details class="fold"'+(needOpen?' open':'')+'><summary>Columns detected from the file</summary><p class="help">Change any that look wrong.</p><div class="scroll"><table class="tbl"><tbody>'+(KIND_FIELDS[kind]||KIND_FIELDS.lines).map(sel).join('')+'</tbody></table></div></details>';
   const months=plan.months.length?'<div class="scroll"><table class="tbl"><thead><tr><th>Period</th><th class="r">New orders</th><th class="r">Already imported</th><th class="r">Sales after import</th><th class="r">Days with sales</th></tr></thead><tbody>'+plan.months.map(m=>'<tr><td>'+esc(m.periodLabel)+'</td><td class="r">'+m.nNew+'</td><td class="r">'+m.nDup+'</td><td class="r">'+peso(m.sales)+'</td><td class="r">'+m.days+'</td></tr>').join('')+'</tbody></table></div>':'';
   const sample=[...res.orders.values()].slice(0,5).map(orderSummary);
   const prev=sample.length?'<h3>First rows as read</h3><div class="scroll"><table class="tbl"><thead><tr><th>When</th><th>Items</th><th class="r">Amount</th></tr></thead><tbody>'+sample.map(s=>'<tr><td>'+esc(s.when)+'</td><td>'+esc(s.items)+'</td><td class="r">'+peso(s.amt)+'</td></tr>').join('')+'</tbody></table></div>':'';
   const itemsOnly=res.itemSummary.size?'<p>'+res.itemSummary.size+' item(s) will update units sold in '+esc(periodLabel(p))+'.</p>':'';
   const warn=res.warn.length?'<ul>'+res.warn.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'';
   const can=plan.orders>0||plan.itemsOnly;
-  return'<div class="panel"><h2>Check before importing</h2>'+files+opts+map+
+  return'<div class="panel"><h2>Check before importing</h2>'+files+map+opts+
     '<h3>Preview</h3><p>The files contain <b>'+fo+'</b> order(s) with <b>'+peso(fs)+'</b> in sales after discounts'+(fd?', '+peso(fd)+' in discounts':'')+(fv?' and '+peso(fv)+' in voids':'')+'. <b>'+plan.orders+'</b> are new'+(plan.dups?' and '+plan.dups+' were imported before':'')+'.</p>'+itemsOnly+months+warn+prev+
     '<div class="row" style="margin-top:12px"><button class="pri" data-act="posImport"'+(can?'':' disabled')+'>Import</button><button data-act="posCancel">Cancel</button></div>'+(can?'':'<p class="help">Nothing new to import with these settings.</p>')+'</div>';
 }
@@ -1287,12 +1526,13 @@ function posHistory(p){
 }
 function viewImport(b,p){
   const spec=[['order_id','Unique per order, and per device if several devices sell'],['datetime','Local time, for example 2026-11-03 14:35'],['device','Name of the device or counter'],['cashier','Optional'],['channel','dine-in, takeout or delivery'],['item','Item name as on the menu'],['category','Coffee, Other drinks, Food, Ice cream'],['qty','Number of units on the line'],['unit_price','Plain number, no peso sign'],['discount','Peso discount on the line, 0 if none'],['line_total','qty x unit_price, before the discount'],['payment','cash, gcash, maya or card'],['status','paid, void or refund']];
-  return'<h1>Import from your POS</h1><p class="muted">Choose the files exported from your POS. Select the files from every device together; orders already imported are skipped, so importing the same file twice is safe.</p>'+
-    '<div class="panel drop" data-drop><div class="row"><button class="pri" data-act="pickPos">Choose files</button><button data-act="posTemplate">Download export template</button></div>'+
-    '<p class="help">Accepted: CSV, TSV, TXT, Excel (.xlsx) and JSON. You can also drop files on this box. On Android, once the app is installed, you can share a file to Cafe Analyst from your Files app.</p>'+
-    '<input type="file" id="file-pos" multiple accept=".csv,.tsv,.txt,.json,.xlsx,text/csv,text/plain,application/json" hidden>'+
-    '<details><summary>Recommended export format</summary><p class="help">One row per item sold. Other layouts also work: one row per order, daily totals, or item totals. The app detects them and lets you fix the columns.</p><div class="scroll"><table class="tbl"><thead><tr><th>Column</th><th>Meaning</th></tr></thead><tbody>'+spec.map(s=>'<tr><td><code>'+s[0]+'</code></td><td>'+esc(s[1])+'</td></tr>').join('')+'</tbody></table></div></details></div>'+
-    '<div id="imp-wizard">'+impWizard(b,p)+'</div>'+posHistory(p);
+  return phead('Import from your POS','Choose the export files. Select every device\'s files together; orders already imported are skipped, so importing a file twice is safe.')+
+    '<div class="drop" data-drop><div class="drop-ic">'+ic('upload',26)+'</div><b>Drop POS files here</b><span class="muted">CSV, TSV, TXT, Excel (.xlsx) or JSON</span>'+
+    '<div class="row"><button class="pri" data-act="pickPos">Choose files</button><button data-act="posTemplate">Download export template</button></div>'+
+    '<input type="file" id="file-pos" multiple accept=".csv,.tsv,.txt,.json,.xlsx,text/csv,text/plain,application/json" hidden></div>'+
+    '<p class="help center">On Android, once the app is installed, you can also share a file to Cafe Analyst from your Files app.</p>'+
+    '<details class="fold"><summary>Recommended export format</summary><p class="help">One row per item sold. Other layouts also work: one row per order, daily totals, or item totals. The app detects them and lets you fix the columns.</p><div class="scroll"><table class="tbl"><thead><tr><th>Column</th><th>Meaning</th></tr></thead><tbody>'+spec.map(s=>'<tr><td><code>'+s[0]+'</code></td><td>'+esc(s[1])+'</td></tr>').join('')+'</tbody></table></div></details>'+
+    '<div id="imp-wizard" style="margin-top:22px">'+impWizard(b,p)+'</div>'+posHistory(p);
 }
 
 /* =========================================================
@@ -1509,7 +1749,7 @@ REPORTS.study=(b,p,D)=>{
   const strategy='<div class="grid g2">'+['S','W','O','T'].map(mini).join('')+'</div>'+
     (rated.length?'<div class="scroll"><table class="tbl" style="margin-top:8px"><thead><tr><th>Five Forces</th><th>Pressure</th><th class="r">Score</th></tr></thead><tbody>'+rated.map(f=>'<tr><td>'+esc(f.name)+'</td><td>'+chip(f.rating,cls[f.rating])+'</td><td class="r">'+fix(f.avg)+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">Answer the market questions in the Porter\'s Five Forces report to add a force-by-force read.</p>');
   const plan=D.actions.slice().sort((a,c)=>a.action.days-c.action.days||(c.impact||0)-(a.impact||0)).slice(0,8);
-  const planHtml=plan.length?'<div class="scroll"><table class="tbl"><thead><tr><th>Within</th><th>Action</th><th>Check by</th><th class="r">Up to ₱ per month</th></tr></thead><tbody>'+plan.map(f=>'<tr><td>'+f.action.days+' days</td><td>'+esc(f.action.text)+'</td><td>'+esc(f.action.verify)+'</td><td class="r">'+(f.impact!=null?peso(f.impact):'—')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">No actions triggered.</p>';
+  const planHtml=plan.length?'<div class="scroll"><table class="tbl stack"><thead><tr><th>Within</th><th>Action</th><th>Check by</th><th class="r">Up to ₱ per month</th></tr></thead><tbody>'+plan.map(f=>'<tr><td data-label="Within">'+f.action.days+' days</td><td data-label="Action">'+esc(f.action.text)+'</td><td data-label="Check by">'+esc(f.action.verify)+'</td><td class="r" data-label="Up to ₱ per month">'+(f.impact!=null?peso(f.impact):'—')+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">No actions triggered.</p>';
   const need=[];
   if(M.guests==null)need.push('Guest counts, for average check and break-even guests.');
   if(!M.invKnown)need.push('Opening and closing stock values, to measure stock leakage.');
@@ -1528,10 +1768,10 @@ REPORTS.study=(b,p,D)=>{
 function act(a,t){
   const b=curBiz(),p=b?curPeriod(b):null;
   switch(a){
-    case'tab':S.ui.tab=t.dataset.v;S.ui.report=null;render();window.scrollTo(0,0);break;
-    case'openReport':S.ui.report=t.dataset.id;render();window.scrollTo(0,0);break;
-    case'back':S.ui.report=null;render();break;
-    case'goImport':S.ui.tab='import';S.ui.report=null;render();window.scrollTo(0,0);break;
+    case'tab':S.nav=true;S.ui.tab=t.dataset.v;S.ui.report=null;render();window.scrollTo(0,0);break;
+    case'openReport':S.nav=true;S.ui.report=t.dataset.id;render();window.scrollTo(0,0);break;
+    case'back':S.nav=true;S.ui.report=null;render();break;
+    case'goImport':S.nav=true;S.ui.tab='import';S.ui.report=null;render();window.scrollTo(0,0);break;
     case'pickPos':$('#file-pos').click();break;
     case'posTemplate':download('pos-export-template.csv','\uFEFForder_id,datetime,device,cashier,channel,item,category,qty,unit_price,discount,line_total,payment,status\r\n');break;
     case'posCancel':S.ui.imp=null;render();break;
@@ -1540,7 +1780,7 @@ function act(a,t){
       saveBiz(b);S.ui.imp=null;render();
       toast('Imported '+(out.orders?out.orders+' orders':out.itemsOnly+' items')+(out.dups?' ('+out.dups+' already imported skipped)':'')+(out.newItems?'. Add recipe costs for '+out.newItems+' new menu item(s)':''));break}
     case'posClear':modal('Remove POS data?','<p>This removes the imported orders, hourly data and item sales for '+esc(periodLabel(p))+'. Figures already copied to the Data tab stay; edit them there if needed.</p>',()=>{delete p.pos;delete p.fromPos;saveBiz(b);render()},'Remove');break;
-    case'goData':S.ui.tab='data';S.ui.report=null;render();window.scrollTo(0,0);break;
+    case'goData':S.nav=true;S.ui.tab='data';S.ui.report=null;render();window.scrollTo(0,0);break;
     case'print':window.print();break;
     case'mclose':closeModal();break;
     case'mok':if(S.modalOk&&S.modalOk($('#modal-root'))!==false)closeModal();break;
@@ -1550,13 +1790,13 @@ function act(a,t){
         (parents?'<div class="field"><label for="nb-par">Parent business (pop-ups only)</label><select id="nb-par"><option value="">None</option>'+parents+'</select><div class="help">A pop-up is its own workspace linked to the business it came from.</div></div>':''),
         root=>{const name=$('#nb-name',root).value.trim();if(!name){toast('Enter a name');return false}
           const type=$('#nb-type',root).value,par=$('#nb-par',root)?$('#nb-par',root).value:'';
-          const nb=newBiz(name,type,type==='popup'?par:'');S.biz[nb.id]=nb;S.index.ids.push(nb.id);S.index.active=nb.id;saveBiz(nb);saveIndex();S.ui.tab='data';S.ui.report=null;render();toast('Created '+name)},'Create');break}
+          const nb=newBiz(name,type,type==='popup'?par:'');S.biz[nb.id]=nb;S.index.ids.push(nb.id);S.index.active=nb.id;saveBiz(nb);saveIndex();S.nav=true;S.ui.tab='data';S.ui.report=null;render();toast('Created '+name)},'Create');break}
     case'renameBiz':{const x=S.biz[t.dataset.id];modal('Rename business','<div class="field"><label for="rb">Name</label><input type="text" id="rb" value="'+esc(x.name)+'"></div>',root=>{const n=$('#rb',root).value.trim();if(!n)return false;x.name=n;saveBiz(x);render()});break}
     case'delBiz':{const x=S.biz[t.dataset.id];modal('Delete '+x.name+'?','<p>This permanently deletes all periods and menu data for this business from this browser. Back it up first if you may need it.</p>',()=>{
       S.index.ids=S.index.ids.filter(i=>i!==x.id);delete S.biz[x.id];store.del('ca:biz:'+x.id);
       Object.values(S.biz).forEach(o=>{if(o.parentId===x.id){o.parentId=null;saveBiz(o)}});
       if(S.index.active===x.id)S.index.active=S.index.ids[0]||null;saveIndex();S.ui.report=null;render()},'Delete');break}
-    case'switchBiz':S.index.active=t.dataset.id;saveIndex();S.ui.tab='reports';S.ui.report=null;render();break;
+    case'switchBiz':S.nav=true;S.index.active=t.dataset.id;saveIndex();S.ui.tab='reports';S.ui.report=null;render();break;
     case'newPeriod':{const last=sortedPeriods(b).slice(-1)[0];
       modal('New period','<div class="field"><label for="np-m">Month</label><input type="month" id="np-m" value="'+nextMonth(last.month)+'"></div><div class="field"><label for="np-l">Label (optional, for example an event name)</label><input type="text" id="np-l"></div><div class="field"><label><input type="checkbox" id="np-c">Copy this period\'s figures as a starting point</label><div class="help">Menu items are always copied with units reset to zero.</div></div>',root=>{
         const m=$('#np-m',root).value;if(!/^\d{4}-\d{2}$/.test(m)){toast('Choose a month');return false}
@@ -1592,7 +1832,7 @@ async function saveFile(name,text,mime){
 async function exportData(ids){
   const payload={app:'cafe-analyst',version:1,exported:new Date().toISOString(),businesses:ids.map(id=>S.biz[id]),bench:S.bench};
   const ok=await saveFile('cafe-analyst-backup-'+localDate()+'.txt',JSON.stringify(payload),'text/plain');
-  if(ok){store.set('ca:lastBackup',Date.now());const el=$('#last-backup');if(el)el.textContent=backupText()}
+  if(ok){store.set('ca:lastBackup',Date.now());document.querySelectorAll('.bk').forEach(el=>{el.textContent=backupText()})}
 }
 function backupText(){const t=store.get('ca:lastBackup');if(!t)return'No backup yet.';const d=Math.floor((Date.now()-t)/864e5);return'Last backup: '+new Date(t).toLocaleDateString('en-PH',{dateStyle:'medium'})+(d>30?' (over 30 days ago, back up again).':'.')}
 const SAFE_ID=/^[A-Za-z0-9_-]{1,40}$/;
@@ -1621,6 +1861,8 @@ function restoreData(text){
   if(!S.biz[S.index.active])S.index.active=S.index.ids[0]||null;saveIndex();render();toast('Restored '+n+' business(es)');
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(t){e.preventDefault();act(t.dataset.act,t)}});
+document.addEventListener('focusout',e=>{const t=e.target;if(!t||!t.matches||!t.matches('[data-field],[data-item=price],[data-item=cost],[data-item=units]'))return;
+  const n=num(t.value);if(n==null)return;const f=fmtNum(n);if(f!==t.value){t.value=f;t.dispatchEvent(new Event('input',{bubbles:true}))}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.modalOk)closeModal();if(e.key==='Enter'&&S.modalOk&&e.target.matches('#modal-root input[type=text]')){e.preventDefault();act('mok')}});
 document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.closest('[data-drop]');if(z){e.preventDefault();z.classList.add('over')}});
 document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('[data-drop]');if(z)z.classList.remove('over')});
@@ -1631,8 +1873,8 @@ document.addEventListener('change',e=>{
   if(t.id==='file-pos'){const fl=[...t.files];t.value='';if(fl.length)ingestFiles(fl);return}
   if(t.dataset.imp&&S.ui.imp){const I=S.ui.imp;if(t.dataset.imp==='map')I.map[t.dataset.f]=t.value;else I[t.dataset.k]=t.type==='checkbox'?t.checked:t.value;
     const w=$('#imp-wizard');if(w)w.innerHTML=impWizard(b,curPeriod(b));return}
-  if(t.dataset.sel==='biz'){S.index.active=t.value;saveIndex();S.ui.report=null;render();return}
-  if(t.dataset.sel==='period'){b.activePeriod=t.value;saveBiz(b);S.ui.report=null;render();return}
+  if(t.dataset.sel==='biz'){S.index.active=t.value;saveIndex();S.ui.report=null;S.nav=true;render();return}
+  if(t.dataset.sel==='period'){b.activePeriod=t.value;saveBiz(b);S.ui.report=null;S.nav=true;render();return}
   if(t.dataset.set){const k=t.dataset.set;
     if(k==='mixedIncome')b.settings.mixedIncome=t.checked;
     else if(k==='laborFixed')b.settings.laborFixed=t.value==='fixed';
